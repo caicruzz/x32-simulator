@@ -51,6 +51,9 @@ const URL=process.env.APP_URL||'http://localhost:5173';
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('first-mix:progress')||'{}'));if(!saved.levels?.['level-1']?.completedStages?.includes('singer'))throw Error('Progress not saved');
  console.log('Level 1 stage 1 completes and saves progress');
  await page.getByRole('button',{name:/Next: Input level/}).click();await waitObjective('turn GAIN');if(!await until(sounding))throw Error('Stage 2 should start with the vocal up');console.log('Stage 2 starts');
- if(errors.length)throw Error(errors.join('\n'));await page.setViewportSize({width:390,height:844});if(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth))throw Error('Page overflow');console.log('Mobile page bounds passed');
+ if(errors.length)throw Error(errors.join('\n'));// Docs page: live controls render and respond to the keyboard.
+ await page.goto(URL+'/controls/');const df=page.getByRole('slider',{name:'Linear fader',exact:true});await df.focus();await df.press('Home');
+ if(await df.getAttribute('aria-valuenow')!=='-60')throw Error('Docs fader not interactive');console.log('Docs page controls work');
+ await page.setViewportSize({width:390,height:844});for(const h of ['/#/','/#/level/1','/#/free-play','/controls/']){await page.goto(URL+h);await page.waitForTimeout(300);if(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth))throw Error('Page overflow on '+h)}console.log('Mobile page bounds passed');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});

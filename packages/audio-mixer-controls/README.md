@@ -4,6 +4,8 @@ Vue 3 controls for audio mixer interfaces: faders, knobs, buttons, LED meters an
 
 Status: 0.x. The API may still change before 1.0.
 
+**Docs and live demos:** https://caicruzz.github.io/x32-simulator/controls/
+
 ## Install
 
 ```sh
@@ -70,6 +72,11 @@ Shared props: `label` (accessible name), `controlId` (stable id written to `data
 - `linearTaper(min, max)`, `breakpointTaper(points)` and `consoleFaderTaper` (four-segment digital console fader law, −90 to +10 dB) map travel to value.
 - `genericSkin` and `digitalConsoleSkin` are plain objects: CSS tokens (`--cc-*`), default fader marks and a meter LED ladder. Make your own by copying one and changing values.
 - `MeterState` and `toDb` are the meter math, usable on their own.
+
+## Releasing (maintainers)
+
+1. Bump `version` in `package.json` and add a `CHANGELOG.md` entry.
+2. Merge to main, then push a tag `audio-mixer-controls-v<version>`. The `publish-controls` workflow tests, builds and publishes with npm trusted publishing.
 
 ## License
 
