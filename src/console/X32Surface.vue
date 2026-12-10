@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ConsoleButton, ConsoleFader, ScribbleStrip, SkinProvider, x32Skin } from '../controls'
+import { ConsoleButton, ConsoleFader, ScribbleStrip, SkinProvider, digitalConsoleSkin } from 'audio-mixer-controls'
 import ChannelSection from './ChannelSection.vue'
 import ScreenPanel from './ScreenPanel.vue'
 import X32Strip from './X32Strip.vue'
@@ -20,7 +20,7 @@ const noop = () => {}
 </script>
 
 <template>
-  <SkinProvider :skin="x32Skin">
+  <SkinProvider :skin="digitalConsoleSkin">
     <div class="x32-scroll">
       <div class="x32-surface" role="group" :aria-label="`${profile.name} console`">
         <div class="x32-top">

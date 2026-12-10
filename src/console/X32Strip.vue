@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ConsoleButton, ConsoleFader, ScribbleStrip } from '../controls'
+import { ConsoleButton, ConsoleFader, ScribbleStrip } from 'audio-mixer-controls'
 import LedLadder from './LedLadder.vue'
 import type { ConsoleProfile } from './profile'
 

@@ -32,7 +32,8 @@ const SWEEP = 270, START = -135
 const taper = computed(() => props.taper ?? linearTaper(props.min, props.max))
 const format = computed(() => props.format ?? formatDb(Number.NEGATIVE_INFINITY))
 const control = useContinuousControl({
-  value: () => props.modelValue,
+  // modelValue can be briefly unset when used as a custom element, before properties are assigned.
+  value: () => props.modelValue ?? props.defaultValue,
   set: v => emit('update:modelValue', v),
   min: () => props.min, max: () => props.max, defaultValue: () => props.defaultValue,
   step: () => props.step, resolution: () => props.resolution,

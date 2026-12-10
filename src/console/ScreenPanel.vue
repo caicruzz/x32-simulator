@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import LedLadder from './LedLadder.vue'
 import type { ConsoleProfile } from './profile'
 import { selectedChannel, type ConsoleState } from './state'
-import { formatDb } from '../controls'
+import { formatDb } from 'audio-mixer-controls'
 
 const props = defineProps<{ state: ConsoleState; profile: ConsoleProfile; output: (side: number) => number }>()
 const channel = computed(() => selectedChannel(props.state))

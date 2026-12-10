@@ -1,4 +1,4 @@
-import { x32FaderTaper, type MeterSegment, type Taper } from '../controls'
+import { consoleFaderTaper, type MeterSegment, type Taper } from 'audio-mixer-controls'
 
 /** Everything console-specific that isn't visual: ranges, tapers, layout counts, meter ladders and labels. */
 export interface ConsoleProfile {
@@ -30,7 +30,7 @@ export const x32Compact: ConsoleProfile = {
   name: 'X32 Compact',
   stripsPerLayer: 8,
   busStrips: 8,
-  fader: { min: -90, max: 10, defaultValue: 0, taper: x32FaderTaper, marks: [10, 5, 0, -5, -10, -20, -30, -40, -50, -60, -90] },
+  fader: { min: -90, max: 10, defaultValue: 0, taper: consoleFaderTaper, marks: [10, 5, 0, -5, -10, -20, -30, -40, -50, -60, -90] },
   gain: { min: -12, max: 60, defaultValue: 0 },
   sourceTrimDb: -40,
   stripMeter: {

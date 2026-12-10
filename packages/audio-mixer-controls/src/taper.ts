@@ -50,11 +50,11 @@ export function breakpointTaper(points: Breakpoint[]): Taper {
 }
 
 /**
- * X32 channel and main fader law: +10 dB at the top, 0 dB at 75% of travel,
+ * Four-segment digital console fader law: +10 dB at the top, 0 dB at 75% of travel,
  * −10 at 50%, −30 at 25%, −60 at 6.25%, and −90 (treated as −∞) at the bottom.
- * Matches the printed fader scale on the X32 Compact.
+ * Use with min −90 and max +10.
  */
-export const x32FaderTaper = breakpointTaper([
+export const consoleFaderTaper = breakpointTaper([
   { position: 0, value: -90 },
   { position: 0.0625, value: -60 },
   { position: 0.25, value: -30 },

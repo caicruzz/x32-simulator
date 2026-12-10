@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { LevelMeter, type MeterSegment } from '../controls'
+import { LevelMeter, type MeterSegment } from 'audio-mixer-controls'
 withDefaults(defineProps<{
   source: () => number
   label: string

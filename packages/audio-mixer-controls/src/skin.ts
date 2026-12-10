@@ -49,8 +49,9 @@ export const genericSkin: Skin = {
   meterSegments: ladder([-60, -54, -48, -42, -36, -30, -27, -24, -21, -18, -15, -12, -9, -6, -4, -2, 0]),
 }
 
-export const x32Skin: Skin = {
-  name: 'x32',
+/** Dark digital-console look: chrome fader caps with tick scales, segmented LED-ring knobs, rubber buttons. */
+export const digitalConsoleSkin: Skin = {
+  name: 'digital-console',
   tokens: {
     '--cc-text': '#d9dbde',
     '--cc-print': '#d9dbde',
@@ -96,4 +97,13 @@ export const skinKey: InjectionKey<Skin> = Symbol('console-skin')
 
 export function useSkin(): Skin {
   return inject(skinKey, genericSkin)
+}
+
+/**
+ * CSS text that applies a skin's tokens to the elements matched by `selector`.
+ * Use it with the custom elements build, where SkinProvider isn't available.
+ */
+export function skinCss(skin: Skin, selector: string) {
+  const body = Object.entries(skin.tokens).map(([k, v]) => `${k}:${v}`).join(';')
+  return `${selector}{${body}}`
 }

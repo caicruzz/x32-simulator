@@ -1,0 +1,26 @@
+{
+  "name": "audio-mixer-controls",
+  "version": "0.1.0",
+  "description": "Vue 3 controls for audio mixer interfaces: faders, knobs, buttons, LED meters and scribble strips, with skins and a custom-elements build.",
+  "license": "MIT",
+  "type": "module",
+  "keywords": ["vue", "audio", "mixer", "fader", "knob", "meter", "vu meter", "web audio", "console", "web components"],
+  "repository": { "type": "git", "url": "git+https://github.com/caicruzz/x32-simulator.git", "directory": "packages/audio-mixer-controls" },
+  "files": ["dist", "README.md", "LICENSE"],
+  "sideEffects": ["**/*.css"],
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/types/index.d.ts", "import": "./dist/index.js" },
+    "./elements": { "types": "./dist/types/elements.d.ts", "import": "./dist/elements.js" },
+    "./style.css": "./dist/style.css"
+  },
+  "scripts": {
+    "build": "vite build && vite build --mode elements && vue-tsc -p tsconfig.build.json",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "vue": "^3.5.0"
+  }
+}

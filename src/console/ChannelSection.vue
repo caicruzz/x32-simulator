@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ConsoleButton, ConsoleKnob } from '../controls'
+import { ConsoleButton, ConsoleKnob } from 'audio-mixer-controls'
 import LedLadder from './LedLadder.vue'
 import type { ConsoleProfile } from './profile'
 import { selectedChannel, type ConsoleState } from './state'
