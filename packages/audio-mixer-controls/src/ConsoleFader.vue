@@ -32,7 +32,8 @@ const taper = computed(() => props.taper ?? linearTaper(props.min, props.max))
 const format = computed(() => props.format ?? formatDb(props.min))
 const track = ref<HTMLElement>()
 const control = useContinuousControl({
-  value: () => props.modelValue,
+  // modelValue can be briefly unset when used as a custom element, before properties are assigned.
+  value: () => props.modelValue ?? props.defaultValue,
   set: v => emit('update:modelValue', v),
   min: () => props.min, max: () => props.max, defaultValue: () => props.defaultValue,
   step: () => props.step, resolution: () => props.resolution,
@@ -81,9 +82,11 @@ defineExpose({ demo: (target: number, ms?: number) => control.animateTo(target, 
 .cc-fader:focus-visible{box-shadow:0 0 0 2px var(--cc-highlight,#fff)}
 .cc-fader-scale{position:relative;width:22px;font-size:9px;color:var(--cc-text)}
 .cc-fader-scale span{position:absolute;right:0;transform:translateY(50%);white-space:nowrap}
-.cc-fader-track{position:relative;width:40px}
+.cc-fader-track{position:relative;width:var(--cc-fader-width,40px)}
+.cc-fader-track::before,.cc-fader-track::after{content:'';position:absolute;top:0;bottom:0;width:28%;background:repeating-linear-gradient(to top,var(--cc-ticks,transparent) 0 1px,transparent 1px var(--cc-tick-gap,8px))}
+.cc-fader-track::before{left:0}.cc-fader-track::after{right:0}
 .cc-fader-slot{position:absolute;left:50%;top:0;bottom:0;width:6px;transform:translateX(-50%);background:var(--cc-track);border:1px solid var(--cc-track-border);border-radius:4px}
-.cc-fader-cap{position:absolute;left:50%;width:36px;height:21px;transform:translate(-50%,50%);background:var(--cc-cap);border:1px solid var(--cc-cap-border);border-radius:3px;box-shadow:0 3px 6px #0008}
+.cc-fader-cap{position:absolute;z-index:1;left:50%;width:var(--cc-cap-width,36px);height:var(--cc-cap-height,21px);transform:translate(-50%,50%);background:var(--cc-cap);border:1px solid var(--cc-cap-border);border-radius:var(--cc-cap-radius,3px);box-shadow:0 3px 6px #0008}
 .cc-disabled{opacity:.45;cursor:not-allowed}
 .cc-highlighted{box-shadow:0 0 0 2px var(--cc-highlight),0 0 18px 2px var(--cc-highlight);animation:cc-pulse 1.4s ease-in-out infinite}
 @keyframes cc-pulse{50%{box-shadow:0 0 0 2px var(--cc-highlight),0 0 6px 0 var(--cc-highlight)}}

@@ -8,9 +8,13 @@ Use Node 22.12+ (validated on Node 24). Run `npm ci`, then `npm run dev`. Run `n
 
 Press Start training to enable browser audio and start every stem at the same audio-clock time. Stop then Start restarts the song. Turn physical speaker volume down initially. Gain and faders use decibel-to-amplitude conversion; the bottom fader position is silence. Input meters are pre-fader; stereo output meters are post-master. This teaches signal flow, not exact X32 hardware emulation or calibrated X32 metering. There is no EQ, effects, patching, or auxiliary routing.
 
-## Control kit
+## Control library
 
-`src/controls` holds the console control kit: `ConsoleFader`, `ConsoleKnob`, `ConsoleButton`, `SignalLed` and a canvas `LevelMeter`, built on headless composables (`useContinuousControl`, `useToggle`), taper math (including the X32 fader law) and a skin layer (`SkinProvider`, `genericSkin`). With the dev server running, open `/?playground` to see every control in every state; the playground is excluded from production builds.
+`packages/audio-mixer-controls` is the reusable control library, published separately under MIT (see its README). It holds `ConsoleFader`, `ConsoleKnob`, `ConsoleButton`, `SignalLed`, `ScribbleStrip` and a canvas `LevelMeter`, built on headless composables (`useContinuousControl`, `useToggle`), taper math (including a digital console fader law) and a skin layer (`SkinProvider`, `genericSkin`). The app imports it from source through an alias, so no library build is needed for development. `npm run build:lib` builds the package (ESM, type declarations, CSS and a custom elements bundle). With the dev server running, open `/?playground` to see every control in every state; the playground is excluded from production builds.
+
+## Console
+
+`src/console` models an X32 Compact-style surface: a console profile (`profile.ts`: fader law, real preamp gain range −12 to +60 dB, meter ladders), a reactive console state (`state.ts`: channels, selection, Main LR assign, mute) and the surface components. Stems enter at mic level (−40 dB trim), so well-set gains sit around +35 to +45 dB. A soft clipper after the gain stage makes over-gained channels distort and light CLIP.
 
 ## Browser validation
 

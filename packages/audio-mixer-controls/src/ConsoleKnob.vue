@@ -32,7 +32,8 @@ const SWEEP = 270, START = -135
 const taper = computed(() => props.taper ?? linearTaper(props.min, props.max))
 const format = computed(() => props.format ?? formatDb(Number.NEGATIVE_INFINITY))
 const control = useContinuousControl({
-  value: () => props.modelValue,
+  // modelValue can be briefly unset when used as a custom element, before properties are assigned.
+  value: () => props.modelValue ?? props.defaultValue,
   set: v => emit('update:modelValue', v),
   min: () => props.min, max: () => props.max, defaultValue: () => props.defaultValue,
   step: () => props.step, resolution: () => props.resolution,
@@ -78,8 +79,8 @@ defineExpose({ demo: (target: number, ms?: number) => control.animateTo(target, 
 .cc-knob.cc-dragging{cursor:grabbing}
 .cc-knob:focus-visible{box-shadow:0 0 0 2px var(--cc-highlight,#fff)}
 .cc-knob svg{width:100%;height:100%;display:block;overflow:visible}
-.cc-knob-ring{fill:none;stroke:var(--cc-ring-off);stroke-width:6;stroke-linecap:round}
-.cc-knob-value{fill:none;stroke:var(--cc-ring-on);stroke-width:6;stroke-linecap:round}
-.cc-knob-body{fill:var(--cc-knob-body);stroke:#0008;stroke-width:2}
+.cc-knob-ring{fill:none;stroke:var(--cc-ring-off);stroke-width:var(--cc-ring-width,6);stroke-linecap:var(--cc-ring-cap,round);stroke-dasharray:var(--cc-ring-dash,none)}
+.cc-knob-value{fill:none;stroke:var(--cc-ring-on);stroke-width:var(--cc-ring-width,6);stroke-linecap:var(--cc-ring-cap,round);stroke-dasharray:var(--cc-ring-dash,none);filter:var(--cc-ring-glow,none)}
+.cc-knob-body{fill:var(--cc-knob-body);stroke:var(--cc-knob-edge,#0008);stroke-width:2}
 .cc-knob-pointer{stroke:var(--cc-knob-pointer);stroke-width:4;stroke-linecap:round}
 </style>

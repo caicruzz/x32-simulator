@@ -2,3 +2,4 @@
 .route a{float:right;color:var(--accent);text-decoration:none}button{cursor:pointer}button:focus-visible,a:focus-visible{outline:2px solid white;outline-offset:4px}
 .gain-label{font-size:9px;color:#b0b2b6;display:flex;justify-content:space-between}.gain-label b{color:var(--accent)}.gain-row{display:flex;align-items:center;gap:12px;margin-top:10px}.gain-row p{margin:0}
 .track{height:230px;display:flex;justify-content:center;gap:6px}.track .cc-meter{width:8px}
+.toolbar{border-radius:10px;margin-bottom:22px}.stem-link{color:#d6d7da;text-decoration:none;margin-right:18px;font-size:11px;letter-spacing:1px}

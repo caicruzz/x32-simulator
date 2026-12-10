@@ -62,13 +62,21 @@ describe('ConsoleKnob', () => {
 describe('ConsoleButton', () => {
   it('latches on click', async () => {
     const w = mount(ConsoleButton, { props: { modelValue: false, label: 'LR' } })
-    expect(w.attributes('role')).toBe('switch')
-    await w.trigger('click'); expect(lastValue(w)).toBe(true)
+    const b = w.get('button')
+    expect(b.attributes('role')).toBe('switch')
+    expect(b.text()).toBe('LR')
+    await b.trigger('click'); expect(lastValue(w)).toBe(true)
   })
   it('is on only while held in momentary mode', async () => {
     const w = mount(ConsoleButton, { props: { modelValue: false, label: 'Talk', mode: 'momentary' } })
-    await w.trigger('pointerdown'); expect(lastValue(w)).toBe(true)
+    await w.get('button').trigger('pointerdown'); expect(lastValue(w)).toBe(true)
     await w.setProps({ modelValue: true })
-    await w.trigger('pointerup'); expect(lastValue(w)).toBe(false)
+    await w.get('button').trigger('pointerup'); expect(lastValue(w)).toBe(false)
+  })
+  it('prints the label on the panel and keeps it as the accessible name', () => {
+    const w = mount(ConsoleButton, { props: { modelValue: false, label: 'MUTE', printed: true } })
+    expect(w.get('button').attributes('aria-label')).toBe('MUTE')
+    expect(w.get('button').text()).toBe('')
+    expect(w.get('.cc-button-print').text()).toBe('MUTE')
   })
 })

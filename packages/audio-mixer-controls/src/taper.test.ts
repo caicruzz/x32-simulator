@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { breakpointTaper, linearTaper, quantize, x32FaderTaper } from './taper'
+import { breakpointTaper, linearTaper, quantize, consoleFaderTaper } from './taper'
 
 describe('linearTaper', () => {
   const t = linearTaper(-60, 6)
@@ -14,21 +14,21 @@ describe('linearTaper', () => {
   })
 })
 
-describe('x32FaderTaper', () => {
-  it('puts printed marks where the X32 scale does', () => {
-    expect(x32FaderTaper.toValue(1)).toBe(10)
-    expect(x32FaderTaper.toValue(0.75)).toBeCloseTo(0)
-    expect(x32FaderTaper.toValue(0.5)).toBeCloseTo(-10)
-    expect(x32FaderTaper.toValue(0.25)).toBeCloseTo(-30)
-    expect(x32FaderTaper.toValue(0.0625)).toBeCloseTo(-60)
-    expect(x32FaderTaper.toValue(0)).toBe(-90)
+describe('consoleFaderTaper', () => {
+  it('puts the scale marks at the four-segment law positions', () => {
+    expect(consoleFaderTaper.toValue(1)).toBe(10)
+    expect(consoleFaderTaper.toValue(0.75)).toBeCloseTo(0)
+    expect(consoleFaderTaper.toValue(0.5)).toBeCloseTo(-10)
+    expect(consoleFaderTaper.toValue(0.25)).toBeCloseTo(-30)
+    expect(consoleFaderTaper.toValue(0.0625)).toBeCloseTo(-60)
+    expect(consoleFaderTaper.toValue(0)).toBe(-90)
   })
   it('round-trips across every segment', () => {
-    for (const v of [-90, -75, -60, -45, -30, -20, -10, -5, 0, 5, 10]) expect(x32FaderTaper.toValue(x32FaderTaper.toPosition(v))).toBeCloseTo(v)
+    for (const v of [-90, -75, -60, -45, -30, -20, -10, -5, 0, 5, 10]) expect(consoleFaderTaper.toValue(consoleFaderTaper.toPosition(v))).toBeCloseTo(v)
   })
   it('gives the top half of travel to −10..+10 dB', () => {
-    expect(x32FaderTaper.toPosition(-10)).toBeCloseTo(0.5)
-    expect(x32FaderTaper.toPosition(0)).toBeCloseTo(0.75)
+    expect(consoleFaderTaper.toPosition(-10)).toBeCloseTo(0.5)
+    expect(consoleFaderTaper.toPosition(0)).toBeCloseTo(0.75)
   })
 })
 

@@ -5,18 +5,34 @@ const URL=process.env.APP_URL||'http://localhost:5173';
  const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),headless:true,args:['--no-sandbox','--autoplay-policy=no-user-gesture-required']});
  try{
  const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
- const peaks=()=>page.locator('[role=meter]').evaluateAll(ms=>ms.map(m=>Number(m.dataset.peak||0)));
- // Faders are custom sliders: focus them and use the keyboard (Home = −∞, End = +6 dB, arrows = 1 dB).
+ const peak=name=>page.locator(`[role=meter][aria-label="${name}"]`).evaluate(m=>Number(m.dataset.peak||0));
+ const out=async()=>[await peak('Main left level'),await peak('Main right level')];
+ const live=['Vocal','Guitar','Bass','Drums'];
+ // Meters report the peak of a short window, so poll for up to 1.5 s instead of sampling once.
+ const until=async(check,ms=1500)=>{const end=Date.now()+ms;while(Date.now()<end){if(await check())return true;await page.waitForTimeout(100)}return false};
+ const sounding=async()=>(await out()).every(v=>v>0.001),silent=async()=>(await out()).every(v=>v<0.000001);
+ // Faders are custom sliders: focus them and use the keyboard (Home = −∞, End = +10 dB, arrows = 1 dB).
  const setFader=async(name,key,repeat=1)=>{const f=page.getByRole('slider',{name,exact:true});await f.focus();for(let i=0;i<repeat;i++)await f.press(key)};
  await page.goto(URL);await page.getByRole('button',{name:'Start training'}).click();await page.getByRole('button',{name:'Stop'}).waitFor();await page.waitForTimeout(1500);
- await page.waitForFunction(()=>{const ms=[...document.querySelectorAll('[role=meter]')];return ms.length===6&&ms.every(m=>Number(m.dataset.peak)>0)},null,{timeout:10000});console.log('All channel and stereo output meters active');
- for(const name of ['Vocal','Guitar','Bass','Drums'])await setFader(name+' fader','Home');
- await page.waitForTimeout(500);let meters=await peaks();if(meters.slice(-2).some(v=>v>0.000001)||!meters.slice(0,4).some(v=>v>0))throw Error('Channel routing failed');console.log('Channel faders silence output while input remains active');
- await setFader('Guitar fader','End');await setFader('Guitar fader','ArrowDown',6);
+ const meterNames=[...live.map(n=>n+' level'),'Main left level','Main right level'];
+ await page.waitForFunction(names=>names.every(n=>Number(document.querySelector(`[role=meter][aria-label="${n}"]`)?.dataset.peak)>0),meterNames,{timeout:10000});console.log('Channel and main meters active');
+ if(await peak('Channel 5 level')>0)throw Error('Empty channel has signal');
+ for(const name of live)await setFader(name+' fader','Home');
+ if(!await until(silent)||!await until(async()=>(await Promise.all(live.map(n=>peak(n+' level')))).some(v=>v>0)))throw Error('Channel routing failed');console.log('Channel faders silence output while pre-fader meters stay active');
+ await setFader('Guitar fader','End');await setFader('Guitar fader','ArrowDown',10);
  if(await page.getByRole('slider',{name:'Guitar fader',exact:true}).getAttribute('aria-valuenow')!=='0')throw Error('Keyboard fader control failed');
- await page.waitForTimeout(400);meters=await peaks();if(!meters.slice(-2).every(v=>v>0))throw Error('Guitar not reaching output');
- await setFader('Master fader','Home');await page.waitForTimeout(500);meters=await peaks();if(meters.slice(-2).some(v=>v>0.000001))throw Error('Master not silent');console.log('Master silence passed');
- const knob=page.getByRole('slider',{name:'Vocal gain',exact:true});await knob.focus();await knob.press('ArrowUp');if(await knob.getAttribute('aria-valuenow')!=='1')throw Error('Gain knob keyboard failed');await knob.dblclick();if(await knob.getAttribute('aria-valuenow')!=='0')throw Error('Gain knob reset failed');console.log('Gain knob passed');
+ if(!await until(sounding))throw Error('Guitar not reaching output');console.log('Guitar reaches main at unity');
+ // Select Guitar, then turn its Main LR bus send off and on from the channel section.
+ await page.getByRole('switch',{name:'Select Guitar'}).click();
+ const lr=page.getByRole('switch',{name:'MAIN LR BUS'});if(await lr.getAttribute('aria-checked')!=='true')throw Error('Guitar should start assigned');
+ await lr.click();if(!await until(silent))throw Error('Main LR assign did not cut output');
+ await lr.click();if(!await until(sounding))throw Error('Main LR assign did not restore output');console.log('Main LR bus assign passed');
+ await page.getByRole('switch',{name:'Mute Guitar',exact:true}).click();if(!await until(silent))throw Error('Mute did not silence guitar');
+ if(!await until(async()=>await peak('Guitar level')>0))throw Error('Mute should be post-meter');await page.getByRole('switch',{name:'Mute Guitar',exact:true}).click();console.log('Mute passed');
+ const knob=page.getByRole('slider',{name:'Gain',exact:true});const g0=Number(await knob.getAttribute('aria-valuenow'));await knob.focus();await knob.press('ArrowUp');
+ if(Number(await knob.getAttribute('aria-valuenow'))!==g0+0.5)throw Error('Gain knob keyboard failed');console.log('Gain knob edits the selected channel');
+ await knob.press('End');let hit=0;for(let k=0;k<15&&hit<0.95;k++){await page.waitForTimeout(100);hit=Math.max(hit,await peak('Guitar level'))}if(hit<0.95)throw Error('Max gain should hit clip');console.log('Over-gain reaches clip');
+ await setFader('Main fader','Home');if(!await until(silent))throw Error('Main not silent');console.log('Main fader silence passed');
  await page.getByRole('button',{name:'Stop'}).click();await page.getByRole('button',{name:'Start training'}).click();await page.getByRole('button',{name:'Stop'}).waitFor();console.log('Restart passed');if(errors.length)throw Error(errors.join('\n'));
  await page.screenshot({path:'/tmp/first-mix.png',fullPage:true});await page.setViewportSize({width:390,height:844});if(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth))throw Error('Page overflow');console.log('Mobile page bounds passed');
  }finally{await browser.close()}
