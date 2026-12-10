@@ -84,7 +84,7 @@ onBeforeUnmount(() => mixer?.dispose())
             <small>CHANNEL FADER</small>
             <div class="route">→ MAIN L/R <a :href="`audio/${name.toLowerCase()}.wav`" download :aria-label="`Download ${name} practice track`">↓ WAV</a></div>
           </article>
-          <article class="master" style="--accent:#d8ef9a">
+          <article class="master" style="--accent:#e4e5e8">
             <small>STEREO OUT</small>
             <h2>Main L/R</h2>
             <div class="gain"><span class="gain-label">FRONT OF HOUSE</span><p>All four channels combine here.<br>Control the level for the room.</p></div>

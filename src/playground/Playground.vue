@@ -72,9 +72,9 @@ const pct = (v: number) => `${v > 0 ? 'R' : v < 0 ? 'L' : 'C'}${v ? Math.abs(v) 
 </template>
 
 <style>
-.pg{max-width:900px;margin:auto;padding:24px}.pg h1{font-size:28px;margin:0 0 8px}.pg h2{font-size:14px;letter-spacing:1px;color:#d8ef9a;margin:28px 0 12px}
+.pg{max-width:900px;margin:auto;padding:24px}.pg h1{font-size:28px;margin:0 0 8px}.pg h2{font-size:14px;letter-spacing:1px;color:#e4e5e8;margin:28px 0 12px}
 .pg label{display:inline-flex;gap:6px;margin-right:16px;font-size:12px}.pg .row{display:flex;gap:28px;align-items:center;flex-wrap:wrap}
-.pg figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:8px}.pg figcaption{font-size:11px;text-align:center;color:#a8b9ad}
+.pg figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:8px}.pg figcaption{font-size:11px;text-align:center;color:#a9abaf}
 .pg .tall{height:240px;display:flex}.pg .meters .tall{width:14px}.pg .meters .cc-meter{width:14px}
 .pg button:not(.cc-button){font-size:11px;padding:4px 8px}
 </style>
