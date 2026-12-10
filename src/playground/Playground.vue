@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { ConsoleButton, ConsoleFader, ConsoleKnob, LevelMeter, SignalLed, SkinProvider, genericSkin, x32FaderTaper } from '../controls'
+import { ConsoleButton, ConsoleFader, ConsoleKnob, LevelMeter, ScribbleStrip, SignalLed, SkinProvider, genericSkin, x32Skin, x32FaderTaper } from '../controls'
 
 // Dev-only page: every control in every state. Open with ?playground while running `npm run dev`.
 const fader = ref(-12), x32 = ref(0), gain = ref(0), pan = ref(0)
 const lr = ref(false), mute = ref(true), talk = ref(false)
-const highlighted = ref(true), disabled = ref(false)
+const highlighted = ref(true), disabled = ref(false), skinName = ref<'generic' | 'x32'>('generic')
 const demoFader = ref<InstanceType<typeof ConsoleFader>>()
 const demoKnob = ref<InstanceType<typeof ConsoleKnob>>()
 const demoButton = ref<InstanceType<typeof ConsoleButton>>()
@@ -20,12 +20,13 @@ const pct = (v: number) => `${v > 0 ? 'R' : v < 0 ? 'L' : 'C'}${v ? Math.abs(v) 
 </script>
 
 <template>
-  <SkinProvider :skin="genericSkin">
+  <SkinProvider :skin="skinName === 'x32' ? x32Skin : genericSkin">
     <main class="pg">
       <h1>Control kit playground</h1>
       <p>Dev only. Drag (Shift for fine), use the keyboard when focused, wheel when focused, double-click to reset.</p>
       <label><input v-model="highlighted" type="checkbox"> Highlighted state</label>
       <label><input v-model="disabled" type="checkbox"> Disabled state</label>
+      <label>Skin <select v-model="skinName"><option value="generic">Generic</option><option value="x32">X32</option></select></label>
 
       <section>
         <h2>Faders</h2>
@@ -53,6 +54,9 @@ const pct = (v: number) => `${v > 0 ? 'R' : v < 0 ? 'L' : 'C'}${v ? Math.abs(v) 
           <ConsoleButton v-model="talk" label="TALK (HOLD)" mode="momentary" />
           <ConsoleButton ref="demoButton" v-model="lr" label="HIGHLIGHTED" :highlighted="highlighted" :disabled="disabled" />
           <button @click="demoButton?.demo(true)">Show me</button>
+          <ConsoleButton v-model="mute" printed label="MUTE" color="#ff5a2a" />
+          <ScribbleStrip number="1" name="Vocal" color="#2f6dff" />
+          <ScribbleStrip number="5" name="Ch05" color="#3a3b3f" dim />
           <SignalLed :on="lr" label="Main LR" tone="normal" />
           <SignalLed :on="mute" label="Mute" tone="clip" />
           <SignalLed :on="talk" label="Talk" tone="hot" />

@@ -49,6 +49,49 @@ export const genericSkin: Skin = {
   meterSegments: ladder([-60, -54, -48, -42, -36, -30, -27, -24, -21, -18, -15, -12, -9, -6, -4, -2, 0]),
 }
 
+export const x32Skin: Skin = {
+  name: 'x32',
+  tokens: {
+    '--cc-text': '#d9dbde',
+    '--cc-print': '#d9dbde',
+    '--cc-accent': '#ff6a2a',
+    '--cc-highlight': '#ffffff',
+    '--cc-track': '#050505',
+    '--cc-track-border': '#000',
+    '--cc-ticks': '#c9cbce',
+    '--cc-tick-gap': '7px',
+    '--cc-fader-width': '58px',
+    '--cc-cap': 'linear-gradient(180deg,#f4f5f6 0%,#a3a6ab 16%,#e9eaec 38%,#55585d 46%,#55585d 53%,#dcdee1 60%,#8e9297 86%,#cfd1d4 100%)',
+    '--cc-cap-border': '#6d7075',
+    '--cc-cap-width': '46px',
+    '--cc-cap-height': '58px',
+    '--cc-cap-radius': '5px',
+    '--cc-knob-body': '#121314',
+    '--cc-knob-edge': '#000',
+    '--cc-knob-pointer': '#ff7a3d',
+    '--cc-ring-off': '#3a1f14',
+    '--cc-ring-on': '#ff5a1f',
+    '--cc-ring-width': '7',
+    '--cc-ring-cap': 'butt',
+    '--cc-ring-dash': '5 6',
+    '--cc-ring-glow': 'drop-shadow(0 0 3px #ff5a1f)',
+    '--cc-button': 'linear-gradient(#d9dce0,#aeb2b8)',
+    '--cc-button-text': '#222',
+    '--cc-button-lit': '#7dff8f',
+    '--cc-button-lit-text': '#111',
+    '--cc-button-size': '40px',
+    '--cc-led-off': '#141516',
+    '--cc-led-signal': '#2fd25a',
+    '--cc-led-normal': '#2fd25a',
+    '--cc-led-hot': '#ffc23a',
+    '--cc-led-clip': '#ff3b2f',
+    '--cc-zone': 'rgba(255,255,255,.12)',
+    '--cc-meter-bg': '#0b0b0c',
+  },
+  faderMarks: [10, 5, 0, -5, -10, -20, -30, -40, -50, -60, -90],
+  meterSegments: genericSkin.meterSegments,
+}
+
 export const skinKey: InjectionKey<Skin> = Symbol('console-skin')
 
 export function useSkin(): Skin {

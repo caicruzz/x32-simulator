@@ -12,6 +12,10 @@ Press Start training to enable browser audio and start every stem at the same au
 
 `src/controls` holds the console control kit: `ConsoleFader`, `ConsoleKnob`, `ConsoleButton`, `SignalLed` and a canvas `LevelMeter`, built on headless composables (`useContinuousControl`, `useToggle`), taper math (including the X32 fader law) and a skin layer (`SkinProvider`, `genericSkin`). With the dev server running, open `/?playground` to see every control in every state; the playground is excluded from production builds.
 
+## Console
+
+`src/console` models an X32 Compact-style surface: a console profile (`profile.ts`: fader law, real preamp gain range −12 to +60 dB, meter ladders), a reactive console state (`state.ts`: channels, selection, Main LR assign, mute) and the surface components. Stems enter at mic level (−40 dB trim), so well-set gains sit around +35 to +45 dB. A soft clipper after the gain stage makes over-gained channels distort and light CLIP.
+
 ## Browser validation
 
 With the development server running, `npm run test:e2e` uses Playwright and Chromium to check playback, pre-fader metering, channel silence, master silence, restart, and mobile page bounds. Playwright must be available in the test environment; set CHROMIUM_PATH to use a specific Chromium binary.
