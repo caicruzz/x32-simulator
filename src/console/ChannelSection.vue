@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { ConsoleButton, ConsoleKnob } from 'audio-mixer-controls'
 import LedLadder from './LedLadder.vue'
+import { useHighlight } from './highlight'
 import type { ConsoleProfile } from './profile'
 import { selectedChannel, type ConsoleState } from './state'
 
@@ -10,6 +11,7 @@ const channel = computed(() => selectedChannel(props.state))
 const gainText = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)} dB`
 const selectedLevel = () => (typeof props.state.selected === 'number' ? props.level(props.state.selected) : 0)
 const noop = () => {}
+const lit = useHighlight()
 </script>
 
 <template>
@@ -18,7 +20,7 @@ const noop = () => {}
       <h3>CONFIG / PREAMP</h3>
       <div class="x32-preamp-body">
         <figure>
-          <ConsoleKnob :model-value="channel?.gain ?? profile.gain.min" label="Gain" control-id="sel.gain" :size="88"
+          <ConsoleKnob :model-value="channel?.gain ?? profile.gain.min" label="Gain" control-id="sel.gain" :highlighted="lit('sel.gain')" :size="88"
                        :min="profile.gain.min" :max="profile.gain.max" :default-value="profile.gain.defaultValue" :step="0.5" :resolution="0.5"
                        :format="gainText" :disabled="!channel" @update:model-value="v => channel && (channel.gain = v)" />
           <figcaption>GAIN</figcaption>
@@ -38,7 +40,7 @@ const noop = () => {}
     <section class="x32-panel x32-bus-mixes" aria-label="Bus mixes">
       <h3>BUS MIXES</h3>
       <div class="x32-bus-spacer" />
-      <ConsoleButton :model-value="!!channel?.mainLR" printed label="MAIN LR BUS" color="#ffd23a" control-id="sel.mainLR"
+      <ConsoleButton :model-value="!!channel?.mainLR" printed label="MAIN LR BUS" color="#ffd23a" control-id="sel.mainLR" :highlighted="lit('sel.mainLR')"
                      :disabled="!channel" @update:model-value="v => channel && (channel.mainLR = v)" />
     </section>
   </div>

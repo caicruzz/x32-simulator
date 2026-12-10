@@ -13,7 +13,7 @@ const URL=process.env.APP_URL||'http://localhost:5173';
  const sounding=async()=>(await out()).every(v=>v>0.001),silent=async()=>(await out()).every(v=>v<0.000001);
  // Faders are custom sliders: focus them and use the keyboard (Home = −∞, End = +10 dB, arrows = 1 dB).
  const setFader=async(name,key,repeat=1)=>{const f=page.getByRole('slider',{name,exact:true});await f.focus();for(let i=0;i<repeat;i++)await f.press(key)};
- await page.goto(URL);await page.getByRole('button',{name:'Start training'}).click();await page.getByRole('button',{name:'Stop'}).waitFor();await page.waitForTimeout(1500);
+ await page.goto(URL+'/#/free-play');await page.getByRole('button',{name:'Play the band'}).click();await page.getByRole('button',{name:'Stop'}).waitFor();await page.waitForTimeout(1500);
  const meterNames=[...live.map(n=>n+' level'),'Main left level','Main right level'];
  await page.waitForFunction(names=>names.every(n=>Number(document.querySelector(`[role=meter][aria-label="${n}"]`)?.dataset.peak)>0),meterNames,{timeout:10000});console.log('Channel and main meters active');
  if(await peak('Channel 5 level')>0)throw Error('Empty channel has signal');
@@ -33,7 +33,24 @@ const URL=process.env.APP_URL||'http://localhost:5173';
  if(Number(await knob.getAttribute('aria-valuenow'))!==g0+0.5)throw Error('Gain knob keyboard failed');console.log('Gain knob edits the selected channel');
  await knob.press('End');let hit=0;for(let k=0;k<15&&hit<0.95;k++){await page.waitForTimeout(100);hit=Math.max(hit,await peak('Guitar level'))}if(hit<0.95)throw Error('Max gain should hit clip');console.log('Over-gain reaches clip');
  await setFader('Main fader','Home');if(!await until(silent))throw Error('Main not silent');console.log('Main fader silence passed');
- await page.getByRole('button',{name:'Stop'}).click();await page.getByRole('button',{name:'Start training'}).click();await page.getByRole('button',{name:'Stop'}).waitFor();console.log('Restart passed');if(errors.length)throw Error(errors.join('\n'));
- await page.screenshot({path:'/tmp/first-mix.png',fullPage:true});await page.setViewportSize({width:390,height:844});if(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth))throw Error('Page overflow');console.log('Mobile page bounds passed');
+ await page.getByRole('button',{name:'Stop'}).click();await page.getByRole('button',{name:'Play the band'}).click();await page.getByRole('button',{name:'Stop'}).waitFor();console.log('Restart passed');if(errors.length)throw Error(errors.join('\n'));
+ await page.screenshot({path:'/tmp/first-mix.png',fullPage:true});
+ // Level 1, stage 1: silent console, then open the vocal's path to the speakers using the real controls.
+ await page.goto(URL+'/#/');await page.evaluate(()=>localStorage.clear());await page.reload();
+ await page.getByRole('button',{name:'I’m ready'}).click();await page.getByRole('link',{name:/Start level 1/}).click();
+ const objective=()=>page.locator('.coach-objective h2').textContent();
+ const waitObjective=async(text,ms=8000)=>{if(!await until(async()=>(await objective()||'').includes(text),ms))throw Error(`Objective "${text}" not reached; at "${await objective()}"`)};
+ await page.getByRole('button',{name:'Start the band'}).click();await page.getByRole('button',{name:'Stop band'}).waitFor();
+ if(!await until(silent,3000))throw Error('Level 1 should start silent');
+ await waitObjective('Raise the Vocal fader');console.log('Level 1: signal found on a silent console');
+ await page.locator('.coach').getByRole('button',{name:'Hint'}).click();if(!await page.locator('[data-control-id="ch1.fader"].cc-highlighted').count())throw Error('Hint should highlight the vocal fader');
+ await setFader('Vocal fader','End');await setFader('Vocal fader','ArrowDown',10);await waitObjective('Send the Vocal');
+ await page.getByRole('switch',{name:'Select Vocal'}).click();await page.getByRole('switch',{name:'MAIN LR BUS'}).click();await waitObjective('Raise the MAIN fader');
+ await page.locator('.coach').getByRole('button',{name:'Show me'}).click();
+ await page.getByText('STAGE 1 COMPLETE').waitFor({timeout:8000});if(!await until(sounding))throw Error('Stage 1 should end with sound');
+ const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('first-mix:progress')||'{}'));if(!saved.levels?.['level-1']?.completedStages?.includes('singer'))throw Error('Progress not saved');
+ console.log('Level 1 stage 1 completes and saves progress');
+ await page.getByRole('button',{name:/Next: Input level/}).click();await waitObjective('turn GAIN');if(!await until(sounding))throw Error('Stage 2 should start with the vocal up');console.log('Stage 2 starts');
+ if(errors.length)throw Error(errors.join('\n'));await page.setViewportSize({width:390,height:844});if(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth))throw Error('Page overflow');console.log('Mobile page bounds passed');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});
