@@ -36,6 +36,14 @@ export class Mixer {
     })
   }
   stop() {this.sources.forEach(s=>{s.onended=null;s.stop();s.disconnect()});this.sources=[]}
-  peak(meter:AnalyserNode) {const samples=new Float32Array(meter.fftSize);meter.getFloatTimeDomainData(samples);return Math.max(...samples.map(Math.abs))}
+  private samples = new Float32Array(1024)
+  /** Peak absolute sample in the analyser's current window. Reuses one buffer; meters call this every frame. */
+  peak(meter:AnalyserNode) {
+    if (this.samples.length !== meter.fftSize) this.samples = new Float32Array(meter.fftSize)
+    meter.getFloatTimeDomainData(this.samples)
+    let max = 0
+    for (const s of this.samples) { const a = Math.abs(s); if (a > max) max = a }
+    return max
+  }
   dispose() {this.stop();void this.context.close()}
 }
