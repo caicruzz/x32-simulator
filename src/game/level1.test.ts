@@ -1,0 +1,100 @@
+import { describe, expect, it } from 'vitest'
+import { x32Compact as profile } from '../console/profile'
+import { createConsoleState } from '../console/state'
+import { flowSteps } from './flow'
+import { gainGood, level1, LEVEL1_SOURCES, postFaderDb } from './level1'
+import { completeStage, completedStages, loadProgress, PROGRESS_KEY, saveProgress } from './progress'
+import { StageRunner } from './runner'
+import { SignalMonitor } from './signal'
+import type { ObjectiveContext } from './types'
+
+const amp = (db: number) => 10 ** (db / 20)
+function setup(inputsDb: number[], outputDb = -20) {
+  const state = createConsoleState(profile, LEVEL1_SOURCES)
+  const signal = new SignalMonitor()
+  for (let t = 0; t <= 1500; t += 50) signal.push(t, inputsDb.map(amp), [amp(outputDb), amp(outputDb)])
+  const ctx: ObjectiveContext = { state, profile, signal, playing: true, answers: {} }
+  return ctx
+}
+
+describe('level 1', () => {
+  it('has unique objective ids and a hint, why and highlight for each', () => {
+    const ids = level1.stages.flatMap(s => s.objectives.map(o => o.id))
+    expect(new Set(ids).size).toBe(ids.length)
+    for (const o of level1.stages.flatMap(s => s.objectives)) expect(o.hint && o.why && o.learned).toBeTruthy()
+  })
+
+  it('stage 1 starts silent: faders down, nothing sent, gain preset good', () => {
+    const ctx = setup([-12, -12, -12, -12])
+    new StageRunner(level1.stages[0]!, 0).start(ctx.state, profile)
+    for (const [i, c] of ctx.state.channels.slice(0, 4).entries()) {
+      expect(c.fader).toBe(profile.fader.min); expect(c.mainLR).toBe(false); expect(c.gain).toBe(LEVEL1_SOURCES[i]!.gain)
+    }
+    expect(ctx.state.main.fader).toBe(profile.fader.min)
+  })
+
+  it('judges gain by the target zone and clipping', () => {
+    expect(gainGood(setup([-12]), 0)).toBe(true)
+    expect(gainGood(setup([-30]), 0)).toBe(false)
+    expect(gainGood(setup([0]), 0)).toBe(false)
+  })
+
+  it('post-fader level is silent unless the channel reaches the bus', () => {
+    const ctx = setup([-12])
+    const v = ctx.state.channels[0]!
+    v.fader = -5; v.mainLR = false
+    expect(postFaderDb(ctx, 0)).toBe(-Infinity)
+    v.mainLR = true
+    expect(postFaderDb(ctx, 0)).toBeCloseTo(-17)
+  })
+
+  it('walks the singer stage to completion with the right moves', () => {
+    const ctx = setup([-12, -12, -12, -12])
+    const stage = level1.stages[0]!
+    const r = new StageRunner(stage, 0)
+    r.start(ctx.state, profile)
+    let t = 0
+    const run = (ms: number) => { const events = []; for (const end = t + ms; t <= end; t += 50) events.push(...r.tick(t, ctx)); return events }
+    run(3000); expect(r.current?.id).toBe('vocal-fader')
+    ctx.state.channels[0]!.fader = 0; run(1200); expect(r.current?.id).toBe('vocal-send')
+    ctx.state.channels[0]!.mainLR = true; run(1200); expect(r.current?.id).toBe('main-up')
+    ctx.state.main.fader = -5
+    expect(run(1200).some(e => e.type === 'stage-complete')).toBe(true)
+  })
+
+  it('fault stage breaks one thing at a time', () => {
+    const ctx = setup([-12, -12, -12, -12])
+    const r = new StageRunner(level1.stages.find(s => s.id === 'faults')!, 0)
+    r.start(ctx.state, profile)
+    expect(ctx.state.channels[1]!.mainLR).toBe(false)
+    expect(ctx.state.channels[2]!.gain).toBe(LEVEL1_SOURCES[2]!.gain)
+  })
+})
+
+describe('signal flow', () => {
+  it('lights up to the first closed stage', () => {
+    const state = createConsoleState(profile, LEVEL1_SOURCES, { fader: 0, mainLR: false, mainFader: -5 })
+    const steps = flowSteps(state, profile, { playing: true, inputDb: [-12], inputClip: [false], outputDb: -Infinity }, 0)
+    expect(steps.map(s => s.status)).toEqual(['flowing', 'flowing', 'flowing', 'blocked', 'waiting', 'waiting'])
+  })
+  it('warns on clipping', () => {
+    const state = createConsoleState(profile, LEVEL1_SOURCES, { fader: 0, mainLR: true, mainFader: -5 })
+    const steps = flowSteps(state, profile, { playing: true, inputDb: [0], inputClip: [true], outputDb: -3 }, 0)
+    expect(steps[1]).toMatchObject({ detail: 'Clipping!', warn: true, status: 'flowing' })
+    expect(steps.at(-1)!.status).toBe('flowing')
+  })
+})
+
+describe('progress', () => {
+  it('round-trips through storage and ignores bad data', () => {
+    const store = new Map<string, string>()
+    const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) }
+    expect(loadProgress(storage).levels).toEqual({})
+    let p = completeStage(loadProgress(storage), 'level-1', 'singer')
+    p = completeStage(p, 'level-1', 'singer')
+    saveProgress(p, storage)
+    expect(completedStages(loadProgress(storage), 'level-1')).toEqual(['singer'])
+    store.set(PROGRESS_KEY, '{not json')
+    expect(loadProgress(storage).levels).toEqual({})
+  })
+})

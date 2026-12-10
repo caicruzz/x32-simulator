@@ -68,14 +68,16 @@ export class Mixer {
   setMaster(db: number) { this.ramp(this.master.gain, amplitude(db, this.options.faderFloorDb)) }
   setMainMute(muted: boolean) { this.ramp(this.mainMute.gain, muted ? 0 : 1) }
 
-  async start(onEnd: () => void) {
+  /** Start every stem in sync. With `loop`, the song repeats until stop() and `onEnd` never fires. */
+  async start(onEnd: () => void, { loop = false } = {}) {
     await this.context.resume(); this.stop()
     const end = Math.max(...this.channels.map(c => c.buffer?.duration ?? 0))
     const when = this.context.currentTime + 0.08
     this.channels.forEach(c => {
       if (!c.buffer) return
       const source = this.context.createBufferSource(); source.buffer = c.buffer; source.connect(c.trim)
-      if (c.buffer.duration === end) source.onended = onEnd
+      if (loop) source.loop = true
+      else if (c.buffer.duration === end) source.onended = onEnd
       source.start(when); this.sources.push(source)
     })
   }
@@ -88,6 +90,23 @@ export class Mixer {
     let max = 0
     for (const s of this.samples) { const a = Math.abs(s); if (a > max) max = a }
     return max
+  }
+  /**
+   * A short, quiet two-note chime straight to the speakers (not through the mix),
+   * used to mark a completed objective.
+   */
+  chime(volumeDb = -26) {
+    const c = this.context, t = c.currentTime + 0.01
+    ;[880, 1318.5].forEach((freq, i) => {
+      const osc = c.createOscillator(), env = c.createGain()
+      osc.frequency.value = freq
+      const start = t + i * 0.09
+      env.gain.setValueAtTime(0, start)
+      env.gain.linearRampToValueAtTime(amplitude(volumeDb), start + 0.01)
+      env.gain.exponentialRampToValueAtTime(0.0001, start + 0.45)
+      osc.connect(env); env.connect(c.destination)
+      osc.start(start); osc.stop(start + 0.5)
+    })
   }
   dispose() { this.stop(); void this.context.close() }
 }
