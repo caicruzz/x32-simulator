@@ -4,6 +4,7 @@ import ChannelSection from './ChannelSection.vue'
 import ScreenPanel from './ScreenPanel.vue'
 import X32Strip from './X32Strip.vue'
 import { provideHighlight } from './highlight'
+import { useGameText } from '../game/text'
 import type { ConsoleProfile } from './profile'
 import type { ConsoleState } from './state'
 
@@ -22,39 +23,40 @@ const lit = (id: string) => !!props.highlight?.includes(id)
 const layers = ['CH 1-8', 'CH 9-16', 'CH 17-24', 'CH 25-32', 'AUX IN 1-6 / USB REC', 'EFFECTS RETURNS', 'BUS 1-8 MASTER', 'BUS 9-16 MASTER']
 const silent = () => 0
 const noop = () => {}
+const { t, channelName } = useGameText()
 </script>
 
 <template>
   <SkinProvider :skin="digitalConsoleSkin">
     <div class="x32-scroll">
-      <div class="x32-surface" role="group" :aria-label="`${profile.name} console`">
+      <div class="x32-surface" role="group" :aria-label="t('console.surface', { name: profile.name })">
         <div class="x32-top">
           <ChannelSection :state="state" :profile="profile" :level="level" />
           <ScreenPanel :state="state" :profile="profile" :output="output" />
         </div>
         <div class="x32-bottom">
-          <section class="x32-layers" aria-label="Input layers">
+          <section class="x32-layers" :aria-label="t('console.layers')">
             <h3>INPUTS</h3>
             <ConsoleButton v-for="(l, i) in layers" :key="l" :model-value="i === 0" printed :label="l" :disabled="i !== 0" color="#7dff8f" @update:model-value="noop" />
           </section>
-          <div class="x32-bank" aria-label="Input channels">
-            <X32Strip v-for="(c, i) in state.channels" :key="c.number" :profile="profile" :number="c.number" :name="c.name" :color="c.color"
+          <div class="x32-bank" :aria-label="t('console.inputs')">
+            <X32Strip v-for="(c, i) in state.channels" :key="c.number" :profile="profile" :number="c.number" :name="channelName(c)" :color="c.color"
                       :fader="c.fader" :mute="c.mute" :selected="state.selected === i" :level="() => level(i)"
-                      :label="c.stem ? c.name : `Channel ${c.number}`" :control-id="`ch${c.number}`" :dim="!c.stem"
+                      :label="c.stem ? channelName(c) : t('console.channel', { n: c.number })" :control-id="`ch${c.number}`" :dim="!c.stem"
                       @update:fader="v => (c.fader = v)" @update:mute="v => (c.mute = v)" @select="state.selected = i" />
           </div>
-          <div class="x32-bank x32-bus-bank" aria-label="Bus and DCA faders (not used yet)">
+          <div class="x32-bank x32-bus-bank" :aria-label="t('console.busBank')">
             <X32Strip v-for="n in profile.busStrips" :key="n" :profile="profile" :number="n" :name="`DCA ${n}`" color="#3a3b3f" dim inactive
-                      :fader="profile.fader.min" :mute="false" :selected="false" :level="silent" :label="`DCA ${n}`" />
+                      :fader="profile.fader.min" :mute="false" :selected="false" :level="silent" :label="t('console.dca', { n })" />
           </div>
-          <div class="x32-main-strip" aria-label="Main LR">
-            <ConsoleButton :model-value="state.selected === 'main'" printed label="SELECT" accessible-name="Select main" color="#7dff8f" control-id="main.select" :highlighted="lit('main.select')" @update:model-value="state.selected = 'main'" />
+          <div class="x32-main-strip" :aria-label="t('console.mainStrip')">
+            <ConsoleButton :model-value="state.selected === 'main'" printed label="SELECT" :accessible-name="t('console.selectMain')" color="#7dff8f" control-id="main.select" :highlighted="lit('main.select')" @update:model-value="state.selected = 'main'" />
             <ConsoleButton :model-value="false" printed label="CLEAR SOLO" disabled @update:model-value="noop" />
             <ConsoleButton :model-value="false" printed label="SOLO" disabled @update:model-value="noop" />
             <ScribbleStrip number="LR" name="Main" color="#7d8794" />
-            <ConsoleButton v-model="state.main.mute" printed label="MUTE" accessible-name="Mute main" color="#ff5a2a" control-id="main.mute" :highlighted="lit('main.mute')" />
+            <ConsoleButton v-model="state.main.mute" printed label="MUTE" :accessible-name="t('console.muteMain')" color="#ff5a2a" control-id="main.mute" :highlighted="lit('main.mute')" />
             <div class="x32-strip-fader">
-              <ConsoleFader v-model="state.main.fader" label="Main fader" control-id="main.fader" :highlighted="lit('main.fader')" :min="profile.fader.min" :max="profile.fader.max"
+              <ConsoleFader v-model="state.main.fader" :label="t('console.mainFader')" control-id="main.fader" :highlighted="lit('main.fader')" :min="profile.fader.min" :max="profile.fader.max"
                             :default-value="profile.fader.defaultValue" :taper="profile.fader.taper" :marks="profile.fader.marks" :step="1" :resolution="0.5" />
             </div>
             <span class="x32-main-print">MAIN</span>

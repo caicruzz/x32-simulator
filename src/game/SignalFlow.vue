@@ -3,13 +3,16 @@ import { computed } from 'vue'
 import type { ConsoleProfile } from '../console/profile'
 import type { ConsoleState } from '../console/state'
 import { flowSteps, type SignalSnapshot } from './flow'
+import { useGameText } from './text'
 
 const props = defineProps<{ state: ConsoleState; profile: ConsoleProfile; signal: SignalSnapshot; channel: number }>()
-const steps = computed(() => flowSteps(props.state, props.profile, props.signal, props.channel))
+const { t, channelName } = useGameText()
+const name = computed(() => channelName(props.state.channels[props.channel]!))
+const steps = computed(() => flowSteps(props.state, props.profile, props.signal, props.channel, t, name.value))
 </script>
 
 <template>
-  <ol class="flow" :aria-label="`Signal path for ${state.channels[channel]!.name}`">
+  <ol class="flow" :aria-label="t('flow.label', { name })">
     <li v-for="s in steps" :key="s.id" class="flow-step" :class="[`flow-${s.status}`, { 'flow-warn': s.warn }]" :data-flow="s.id" :data-status="s.status">
       <span class="flow-dot" aria-hidden="true" />
       <b>{{ s.label }}</b>

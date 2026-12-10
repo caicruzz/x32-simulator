@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 
 const emit = defineEmits<{ done: [] }>()
+const { t } = useI18n()
 // Phones and tablets: speakers can't reproduce bass and mislead level judgements.
 const mobile = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
 const toneOn = ref(false)
@@ -26,15 +28,15 @@ async function testTone() {
 <template>
   <section class="welcome" aria-labelledby="welcome-title">
     <div>
-      <small>BEFORE YOU START</small>
-      <h2 id="welcome-title">🎧 {{ mobile ? 'Put on headphones.' : 'Use headphones or studio monitors.' }}</h2>
-      <p v-if="mobile">Phone speakers can’t play the bass and drums properly, so you won’t hear what the faders are doing.</p>
-      <p v-else>Laptop speakers hide the bass and drums. Headphones or monitors let you hear what every control really does.</p>
-      <p>Start with your volume low, then play the test tone and raise it to a comfortable level.</p>
+      <small>{{ t('welcome.kicker') }}</small>
+      <h2 id="welcome-title">🎧 {{ mobile ? t('welcome.titleMobile') : t('welcome.titleDesktop') }}</h2>
+      <p v-if="mobile">{{ t('welcome.bodyMobile') }}</p>
+      <p v-else>{{ t('welcome.bodyDesktop') }}</p>
+      <p>{{ t('welcome.volume') }}</p>
     </div>
     <div class="welcome-actions">
-      <button class="secondary" :disabled="toneOn" @click="testTone">{{ toneOn ? 'Playing…' : '▶ Test tone' }}</button>
-      <button @click="emit('done')">I’m ready</button>
+      <button class="secondary" :disabled="toneOn" @click="testTone">{{ toneOn ? t('welcome.playing') : t('welcome.testTone') }}</button>
+      <button @click="emit('done')">{{ t('welcome.ready') }}</button>
     </div>
   </section>
 </template>

@@ -7,6 +7,9 @@ import { completeStage, completedStages, loadProgress, PROGRESS_KEY, saveProgres
 import { StageRunner } from './runner'
 import { SignalMonitor } from './signal'
 import type { ObjectiveContext } from './types'
+import { i18n } from '../i18n'
+
+const t = (key: string) => i18n.global.t(key)
 
 const amp = (db: number) => 10 ** (db / 20)
 function setup(inputsDb: number[], outputDb = -20) {
@@ -18,10 +21,10 @@ function setup(inputsDb: number[], outputDb = -20) {
 }
 
 describe('level 1', () => {
-  it('has unique objective ids and a hint, why and highlight for each', () => {
+  it('has unique objective ids and a message key for each', () => {
     const ids = level1.stages.flatMap(s => s.objectives.map(o => o.id))
     expect(new Set(ids).size).toBe(ids.length)
-    for (const o of level1.stages.flatMap(s => s.objectives)) expect(o.hint && o.why && o.learned).toBeTruthy()
+    for (const o of level1.stages.flatMap(s => s.objectives)) expect(o.msg).toBeTruthy()
   })
 
   it('stage 1 starts silent: faders down, nothing sent, gain preset good', () => {
@@ -74,12 +77,12 @@ describe('level 1', () => {
 describe('signal flow', () => {
   it('lights up to the first closed stage', () => {
     const state = createConsoleState(profile, LEVEL1_SOURCES, { fader: 0, mainLR: false, mainFader: -5 })
-    const steps = flowSteps(state, profile, { playing: true, inputDb: [-12], inputClip: [false], outputDb: -Infinity }, 0)
+    const steps = flowSteps(state, profile, { playing: true, inputDb: [-12], inputClip: [false], outputDb: -Infinity }, 0, t, 'Vocal')
     expect(steps.map(s => s.status)).toEqual(['flowing', 'flowing', 'flowing', 'blocked', 'waiting', 'waiting'])
   })
   it('warns on clipping', () => {
     const state = createConsoleState(profile, LEVEL1_SOURCES, { fader: 0, mainLR: true, mainFader: -5 })
-    const steps = flowSteps(state, profile, { playing: true, inputDb: [0], inputClip: [true], outputDb: -3 }, 0)
+    const steps = flowSteps(state, profile, { playing: true, inputDb: [0], inputClip: [true], outputDb: -3 }, 0, t, 'Vocal')
     expect(steps[1]).toMatchObject({ detail: 'Clipping!', warn: true, status: 'flowing' })
     expect(steps.at(-1)!.status).toBe('flowing')
   })

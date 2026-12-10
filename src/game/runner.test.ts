@@ -10,12 +10,12 @@ const ctx = (): ObjectiveContext => ({
   profile: x32Compact, signal: new SignalMonitor(), playing: true, answers: {},
 })
 const obj = (id: string, check: (c: ObjectiveContext) => boolean, extra = {}) =>
-  ({ id, title: id, why: '', learned: '', hint: '', highlight: () => [], check, ...extra })
+  ({ id, msg: id, highlight: () => [], check, ...extra })
 
 describe('StageRunner', () => {
   it('requires the check to hold for holdMs before completing', () => {
     let ok = false
-    const stage: Stage = { id: 's', title: '', intro: '', init: () => {}, objectives: [obj('a', () => ok, { holdMs: 1000 })] }
+    const stage: Stage = { id: 's', msg: '', init: () => {}, objectives: [obj('a', () => ok, { holdMs: 1000 })] }
     const r = new StageRunner(stage, 0), c = ctx()
     expect(r.tick(0, c)).toEqual([])
     ok = true
@@ -30,7 +30,7 @@ describe('StageRunner', () => {
 
   it('runs objectives in order and calls setup on the next one', () => {
     const c = ctx()
-    const stage: Stage = { id: 's', title: '', intro: '', init: () => {}, objectives: [
+    const stage: Stage = { id: 's', msg: '', init: () => {}, objectives: [
       obj('a', () => true, { holdMs: 0 }),
       obj('b', x => x.state.main.mute, { holdMs: 0, setup: (s: ObjectiveContext['state']) => { s.main.mute = true } }),
     ] }
@@ -42,7 +42,7 @@ describe('StageRunner', () => {
   })
 
   it('shows hints after the delay or on request, and resets per objective', () => {
-    const stage: Stage = { id: 's', title: '', intro: '', init: () => {}, hintDelayMs: 1000, objectives: [obj('a', () => false), obj('b', () => false)] }
+    const stage: Stage = { id: 's', msg: '', init: () => {}, hintDelayMs: 1000, objectives: [obj('a', () => false), obj('b', () => false)] }
     const r = new StageRunner(stage, 0)
     expect(r.hintVisible(500)).toBe(false)
     expect(r.hintVisible(1000)).toBe(true)

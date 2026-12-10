@@ -8,6 +8,8 @@ const controls = fileURLToPath(new URL('./packages/audio-mixer-controls/src/inde
 
 export default defineConfig({
   plugins: [vue()],
+  // vue-i18n build flags: Composition API only, no global $t components, no devtools in production.
+  define: { __VUE_I18N_FULL_INSTALL__: false, __VUE_I18N_LEGACY_API__: false, __INTLIFY_PROD_DEVTOOLS__: false },
   resolve: { alias: { 'audio-mixer-controls': controls } },
   test: { environment: 'jsdom', include: ['src/**/*.test.ts', 'packages/*/src/**/*.test.ts'] },
 })

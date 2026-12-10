@@ -116,13 +116,24 @@ const en = {
     selectMain: 'Select main',
     muteMain: 'Mute main',
     mainFader: 'Main fader',
+    preamp: 'Config and preamp',
+    busMixes: 'Bus mixes',
+    gain: 'Gain',
+    selectedMeter: 'Selected channel input level',
+    mainMeters: 'Main LR meters',
+    mainLeft: 'Main left level',
+    mainRight: 'Main right level',
+    dca: 'DCA {n}',
   },
-  /** Channel names on the scribble strips. `the` is the name inside a sentence (Spanish needs an article). */
+  /**
+   * Channel names on the scribble strips. `the` is the name inside a sentence and `of` its possessive
+   * form, because other languages need articles and contractions (Spanish: la guitarra, del bajo).
+   */
   sources: {
-    vocal: { name: 'Vocal', the: 'the vocal' },
-    guitar: { name: 'Guitar', the: 'the guitar' },
-    bass: { name: 'Bass', the: 'the bass' },
-    drums: { name: 'Drums', the: 'the drums' },
+    vocal: { name: 'Vocal', the: 'the vocal', of: 'the vocal’s' },
+    guitar: { name: 'Guitar', the: 'the guitar', of: 'the guitar’s' },
+    bass: { name: 'Bass', the: 'the bass', of: 'the bass’s' },
+    drums: { name: 'Drums', the: 'the drums', of: 'the drums’' },
   },
   level1: {
     title: 'Get the band to the room',
@@ -143,7 +154,7 @@ const en = {
       balance: { title: 'Make it sound like a band', intro: 'Everything reaches the room, but the singer is buried under the band. Balance the faders.' },
       faults: { title: 'Fix the gig', intro: 'Something goes wrong at every gig. Each problem below has one cause. Find it and fix it.' },
     },
-    /** Objectives repeated per instrument in the band stage. {name} = channel name, {the} = name in a sentence, {n} = channel number. */
+    /** Objectives repeated per instrument in the band stage. {name} = channel name, {the}/{The} = name in a sentence, {of} = possessive, {n} = channel number. */
     strip: {
       ready: {
         title: 'Get {the} to the room.',

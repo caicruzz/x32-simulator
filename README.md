@@ -16,6 +16,12 @@ Press Start training to enable browser audio and start every stem at the same au
 
 `src/console` models an X32 Compact-style surface: a console profile (`profile.ts`: fader law, real preamp gain range −12 to +60 dB, meter ladders), a reactive console state (`state.ts`: channels, selection, Main LR assign, mute) and the surface components. Stems enter at mic level (−40 dB trim), so well-set gains sit around +35 to +45 dB. A soft clipper after the gain stage makes over-gained channels distort and light CLIP.
 
+## Languages
+
+The game is in English and Spanish (neutral Latin American, tú), using vue-i18n. Strings live in `src/i18n/locales/`: `en.ts` is the source of truth and every other locale is typed against it, so a missing key fails the type check. Level content keeps its logic in `src/game/level1.ts` and points to its text by message key (`msg`); `src/game/text.ts` resolves it. The starting language comes from `?lang=es` (for shared links, not saved), then the player's saved choice, then the browser language, then English; the header switch saves the choice in localStorage. Printed console labels (GAIN, SELECT, MAIN LR BUS…) stay in English as on the real desk, and the Spanish coach text names them as printed.
+
+To add a language: copy `en.ts` to `<code>.ts`, translate it, and add it to `LOCALES` and `messages` in `src/i18n/index.ts`. `src/i18n/i18n.test.ts` checks that every locale has the same keys, no empty strings, only known placeholders, and that every Level 1 text resolves.
+
 ## Browser validation
 
 With the development server running, `npm run test:e2e` uses Playwright and Chromium to check playback, pre-fader metering, channel silence, master silence, restart, and mobile page bounds. Playwright must be available in the test environment; set CHROMIUM_PATH to use a specific Chromium binary.
