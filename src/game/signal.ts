@@ -1,24 +1,48 @@
 import { toDb } from 'audio-mixer-controls'
 
 interface Frame { t: number; inputs: number[]; outputs: number[] }
+/** Loudest pre-gain source peak per channel over one bucket of time, dB relative to the gain stage. */
+interface Bucket { t: number; source: number[] }
+
+const BUCKET_MS = 100
 
 /**
- * Keeps a short history of measured peaks so objectives can judge levels the way a
- * person reads a meter: by the loudest recent peak, not a single 20 ms window.
+ * Keeps a history of measured peaks so objectives can judge levels the way a person reads a meter:
+ * by the loudest recent peak, not a single 20 ms window.
+ *
+ * Real songs have quiet passages, so gain and balance are judged on the loudest part of a longer
+ * window (`levelWindowMs`). Peaks are stored with the gain that was set when they were measured
+ * taken off, so a gain change is reflected at once instead of waiting for the window to roll over.
  */
 export class SignalMonitor {
   private frames: Frame[] = []
-  constructor(public windowMs = 2000, public clipDb = -0.1) {}
+  private buckets: Bucket[] = []
+  constructor(public windowMs = 2000, public clipDb = -0.1, public levelWindowMs = 30000) {}
 
-  push(t: number, inputs: number[], outputs: number[]) {
+  /** `gainsDb` is each channel's gain when `inputs` were measured. */
+  push(t: number, inputs: number[], outputs: number[], gainsDb: number[] = []) {
     this.frames.push({ t, inputs, outputs })
     const cutoff = t - this.windowMs
     while (this.frames.length && this.frames[0]!.t < cutoff) this.frames.shift()
-  }
-  reset() { this.frames = [] }
 
-  /** Loudest input peak on channel `i` in the window, dBFS. */
+    const source = inputs.map((v, i) => toDb(v) - (gainsDb[i] ?? 0))
+    const last = this.buckets.at(-1)
+    if (last && t - last.t < BUCKET_MS) last.source = last.source.map((v, i) => Math.max(v, source[i] ?? -Infinity))
+    else this.buckets.push({ t, source })
+    const levelCutoff = t - this.levelWindowMs
+    while (this.buckets.length && this.buckets[0]!.t < levelCutoff) this.buckets.shift()
+  }
+  reset() { this.frames = []; this.buckets = [] }
+
+  /** Loudest input peak on channel `i` in the short window, dBFS: what the meter shows now. */
   inputPeakDb(i: number) { return toDb(Math.max(0, ...this.frames.map(f => f.inputs[i] ?? 0))) }
+  /**
+   * Channel `i`'s level at gain `gainDb`: the loudest peak of the long window, as it would read with
+   * the current gain. This is the level to set gain and balance by.
+   */
+  inputLevelDb(i: number, gainDb: number) {
+    return Math.max(-Infinity, ...this.buckets.map(b => b.source[i] ?? -Infinity)) + gainDb
+  }
   /** Loudest main output peak (either side) in the window, dBFS. */
   outputPeakDb() { return toDb(Math.max(0, ...this.frames.flatMap(f => f.outputs))) }
   inputClipped(i: number) { return this.inputPeakDb(i) >= this.clipDb }

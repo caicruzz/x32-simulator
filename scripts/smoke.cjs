@@ -7,7 +7,7 @@ const URL=process.env.APP_URL||'http://localhost:5173';
  const page=await browser.newPage({locale:'en-US'});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  const peak=name=>page.locator(`[role=meter][aria-label="${name}"]`).evaluate(m=>Number(m.dataset.peak||0));
  const out=async()=>[await peak('Main left level'),await peak('Main right level')];
- const live=['Vocal','Guitar','Bass','Drums'];
+ const live=['Vocal','Guitar','Bass','Drums','Piano'];
  // Meters report the peak of a short window, so poll for up to 1.5 s instead of sampling once.
  const until=async(check,ms=1500)=>{const end=Date.now()+ms;while(Date.now()<end){if(await check())return true;await page.waitForTimeout(100)}return false};
  const sounding=async()=>(await out()).every(v=>v>0.001),silent=async()=>(await out()).every(v=>v<0.000001);
@@ -16,7 +16,7 @@ const URL=process.env.APP_URL||'http://localhost:5173';
  await page.goto(URL+'/#/free-play');await page.getByRole('button',{name:'Play the band'}).click();await page.getByRole('button',{name:'Stop'}).waitFor();await page.waitForTimeout(1500);
  const meterNames=[...live.map(n=>n+' level'),'Main left level','Main right level'];
  await page.waitForFunction(names=>names.every(n=>Number(document.querySelector(`[role=meter][aria-label="${n}"]`)?.dataset.peak)>0),meterNames,{timeout:10000});console.log('Channel and main meters active');
- if(await peak('Channel 5 level')>0)throw Error('Empty channel has signal');
+ if(await peak('Channel 6 level')>0)throw Error('Empty channel has signal');
  for(const name of live)await setFader(name+' fader','Home');
  if(!await until(silent)||!await until(async()=>(await Promise.all(live.map(n=>peak(n+' level')))).some(v=>v>0)))throw Error('Channel routing failed');console.log('Channel faders silence output while pre-fader meters stay active');
  await setFader('Guitar fader','End');await setFader('Guitar fader','ArrowDown',10);

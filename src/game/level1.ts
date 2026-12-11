@@ -2,14 +2,24 @@ import type { ConsoleProfile } from '../console/profile'
 import type { ConsoleState } from '../console/state'
 import type { Level, Objective, ObjectiveContext } from './types'
 
-/** Stems in channel order. Gains put each stem's peaks near −12 dBFS on its input meter. */
+/**
+ * Stems in channel order. Gains put each stem's loudest passages near −12 dBFS on its input meter
+ * (measured as the loudest peak over 30 s windows of the mono files, as SignalMonitor.inputLevelDb
+ * judges it; the piano is set for its quieter middle section, its intro and outro run hotter).
+ */
 export const LEVEL1_SOURCES = [
-  { name: 'Vocal', color: '#2f6dff', stem: 'vocal', gain: 43 },
-  { name: 'Guitar', color: '#f0a531', stem: 'guitar', gain: 35 },
-  { name: 'Bass', color: '#a44df0', stem: 'bass', gain: 37 },
-  { name: 'Drums', color: '#2fc65a', stem: 'drums', gain: 34 },
+  { name: 'Vocal', color: '#2f6dff', stem: 'vocal', gain: 34 },
+  { name: 'Guitar', color: '#f0a531', stem: 'guitar', gain: 37 },
+  { name: 'Bass', color: '#a44df0', stem: 'bass', gain: 40 },
+  { name: 'Drums', color: '#2fc65a', stem: 'drums', gain: 30 },
+  { name: 'Piano', color: '#25b8c4', stem: 'piano', gain: 41 },
 ]
-const VOCAL = 0, GUITAR = 1, BASS = 2, DRUMS = 3
+/** Seconds into the song where Level 1 starts playing: the vocal enters at about 7 s. */
+export const LEVEL1_START_S = 8
+
+const VOCAL = 0, GUITAR = 1, BASS = 2, DRUMS = 3, PIANO = 4
+const BAND = [GUITAR, BASS, DRUMS, PIANO]
+const ALL = [VOCAL, ...BAND]
 const GOOD_GAIN = LEVEL1_SOURCES.map(s => s.gain)
 const LOW_GAIN_DROP = 20
 
@@ -19,18 +29,18 @@ const ch = (c: ObjectiveContext, i: number) => c.state.channels[i]!
 const faderNear = (db: number, lo: number, hi: number) => db >= lo && db <= hi
 /** Input peaks sit in the target zone with no clipping. */
 export const gainGood = (c: ObjectiveContext, i: number) => {
-  const peak = c.signal.inputPeakDb(i)
+  const peak = c.signal.inputLevelDb(i, ch(c, i).gain)
   return c.signal.warm() && peak >= c.profile.targetZone[0] && peak <= c.profile.targetZone[1] && !c.signal.inputClipped(i)
 }
 /** The whole chain for one channel is open and set sensibly. */
 const channelReady = (c: ObjectiveContext, i: number) =>
   gainGood(c, i) && ch(c, i).fader > -20 && ch(c, i).mainLR && !ch(c, i).mute
 const mainOpen = (c: ObjectiveContext) => c.state.main.fader > c.profile.fader.min && !c.state.main.mute
-/** Level a channel contributes to the mix: its recent input peak plus its fader, or silence. */
+/** Level a channel contributes to the mix: its input level plus its fader, or silence. */
 export const postFaderDb = (c: ObjectiveContext, i: number) => {
   const x = ch(c, i)
   if (!x.mainLR || x.mute || x.fader <= c.profile.fader.min) return -Infinity
-  return c.signal.inputPeakDb(i) + x.fader
+  return c.signal.inputLevelDb(i, x.gain) + x.fader
 }
 
 // ---- Console set-up helpers ---------------------------------------------
@@ -46,7 +56,7 @@ function vocalUp(s: ConsoleState) {
   const v = s.channels[VOCAL]!; v.fader = 0; v.mainLR = true; s.main.fader = -5
 }
 function bandUp(s: ConsoleState) {
-  for (const i of [GUITAR, BASS, DRUMS]) { const c = s.channels[i]!; c.gain = GOOD_GAIN[i]!; c.fader = -5; c.mainLR = true }
+  for (const i of BAND) { const c = s.channels[i]!; c.gain = GOOD_GAIN[i]!; c.fader = -5; c.mainLR = true }
 }
 
 // ---- Show-me moves --------------------------------------------------------
@@ -185,25 +195,25 @@ export const level1: Level = {
       msg: 'level1.stages.band',
       init: (s, p) => {
         silentConsole(s, p); vocalUp(s)
-        for (const i of [GUITAR, BASS, DRUMS]) s.channels[i]!.gain = GOOD_GAIN[i]! - LOW_GAIN_DROP
+        for (const i of BAND) s.channels[i]!.gain = GOOD_GAIN[i]! - LOW_GAIN_DROP
       },
-      objectives: [...stripObjectives(GUITAR, true), ...stripObjectives(BASS, false), ...stripObjectives(DRUMS, false)],
+      objectives: [...stripObjectives(GUITAR, true), ...stripObjectives(BASS, false), ...stripObjectives(DRUMS, false), ...stripObjectives(PIANO, false)],
     },
     {
       id: 'balance',
       msg: 'level1.stages.balance',
-      init: (s, p) => { silentConsole(s, p); vocalUp(s); bandUp(s); s.channels[VOCAL]!.fader = -25; for (const i of [GUITAR, BASS, DRUMS]) s.channels[i]!.fader = 0 },
+      init: (s, p) => { silentConsole(s, p); vocalUp(s); bandUp(s); s.channels[VOCAL]!.fader = -25; for (const i of BAND) s.channels[i]!.fader = 0 },
       objectives: [
         {
           id: 'balance',
           msg: 'level1.objectives.balance',
-          highlight: () => ['ch1.fader', 'ch2.fader', 'ch3.fader', 'ch4.fader'],
+          highlight: () => ALL.map(i => `ch${i + 1}.fader`),
           check: c => {
-            const levels = [VOCAL, GUITAR, BASS, DRUMS].map(i => postFaderDb(c, i))
+            const levels = ALL.map(i => postFaderDb(c, i))
             const loudest = Math.max(...levels)
             const out = c.signal.outputPeakDb()
             return c.signal.warm() && levels[VOCAL]! >= loudest - 3 && out >= -24 && !c.signal.outputClipped()
-              && [VOCAL, GUITAR, BASS, DRUMS].every(i => !c.signal.inputClipped(i))
+              && ALL.every(i => !c.signal.inputClipped(i))
           },
           holdMs: 5000,
           showMe: async (c, t) => { await t.animate(() => ch(c, VOCAL).fader, v => (ch(c, VOCAL).fader = v), 0) },

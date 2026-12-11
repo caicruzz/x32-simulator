@@ -15,7 +15,8 @@ const amp = (db: number) => 10 ** (db / 20)
 function setup(inputsDb: number[], outputDb = -20) {
   const state = createConsoleState(profile, LEVEL1_SOURCES)
   const signal = new SignalMonitor()
-  for (let t = 0; t <= 1500; t += 50) signal.push(t, inputsDb.map(amp), [amp(outputDb), amp(outputDb)])
+  const gains = state.channels.map(c => c.gain)
+  for (let t = 0; t <= 1500; t += 50) signal.push(t, inputsDb.map(amp), [amp(outputDb), amp(outputDb)], gains)
   const ctx: ObjectiveContext = { state, profile, signal, playing: true, answers: {} }
   return ctx
 }
@@ -40,6 +41,21 @@ describe('level 1', () => {
     expect(gainGood(setup([-12]), 0)).toBe(true)
     expect(gainGood(setup([-30]), 0)).toBe(false)
     expect(gainGood(setup([0]), 0)).toBe(false)
+  })
+
+  it('judges gain on the loudest recent passage, so a quiet section does not fail it', () => {
+    const ctx = setup([-12])
+    const gains = ctx.state.channels.map(c => c.gain)
+    for (let t = 1550; t <= 9000; t += 50) ctx.signal.push(t, [amp(-35)], [amp(-20), amp(-20)], gains)
+    expect(ctx.signal.inputPeakDb(0)).toBeCloseTo(-35)
+    expect(gainGood(ctx, 0)).toBe(true)
+  })
+
+  it('reflects a gain change at once, without waiting for the window to roll over', () => {
+    const ctx = setup([-12])
+    ctx.state.channels[0]!.gain -= 20
+    expect(ctx.signal.inputLevelDb(0, ctx.state.channels[0]!.gain)).toBeCloseTo(-32)
+    expect(gainGood(ctx, 0)).toBe(false)
   })
 
   it('post-fader level is silent unless the channel reaches the bus', () => {
