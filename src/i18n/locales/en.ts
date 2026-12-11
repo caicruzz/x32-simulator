@@ -17,7 +17,7 @@ const en = {
   home: {
     kicker: 'LEARN LIVE SOUND ON A REAL-LOOKING CONSOLE',
     title1: 'From the stage.',
-    title2: 'To the room.',
+    title2: 'To the audience.',
     lead1: 'Short, hands-on levels with a real band playing through a digital console.',
     lead2: 'No experience needed.',
     levelCard: 'LEVEL {n} · {done}/{total} STAGES',
@@ -52,7 +52,7 @@ const en = {
     songNote: '96-second original practice song, looping · Synthetic vocal melody, guitar, bass and drums · Start with low speaker volume.',
     tipTitle: '→ Start with the signal.',
     tip1: 'Press SELECT on a channel, then use GAIN to set its input level and MAIN LR BUS to send it to the main speakers.',
-    tip2: 'Each channel fader sets its part of the mix; the MAIN fader sets the level reaching the room.',
+    tip2: 'Each channel fader sets its part of the mix; the MAIN fader sets the level reaching the audience.',
     download: '↓ {name} WAV',
     downloadLabel: 'Download {name} practice track',
   },
@@ -98,7 +98,7 @@ const en = {
     playing: 'Playing', stopped: 'Stopped',
     clipping: 'Clipping!', noSignal: 'No signal', tooLow: 'Too low', hot: 'Hot', good: 'Good level',
     muted: 'Muted', sent: 'Sent', notSent: 'Not sent',
-    sound: 'Sound in the room', silent: 'Silent',
+    sound: 'Audience hears it', silent: 'Silent',
   },
   console: {
     surface: '{name} console',
@@ -136,7 +136,7 @@ const en = {
     drums: { name: 'Drums', the: 'the drums', of: 'the drums’' },
   },
   level1: {
-    title: 'Get the band to the room',
+    title: 'Get the band to the audience',
     summary: 'Follow the signal from the stage to the speakers: gain, channel fader, Main LR bus, main fader, front of house.',
     terms: {
       signal: { term: 'Signal', meaning: 'Sound turned into electricity (and then numbers) so the mixer can work with it.' },
@@ -148,16 +148,16 @@ const en = {
       foh: { term: 'FOH (front of house)', meaning: 'The main speakers the audience hears, and the mix position that runs them.' },
     },
     stages: {
-      singer: { title: 'Get the singer to the room', intro: 'The band is playing and the singer is singing, but the audience hears nothing. Follow the signal and open each stage of the path.' },
+      singer: { title: 'Let the audience hear the singer', intro: 'The band is playing and the singer is singing, but the audience hears nothing. Follow the signal and open each stage of the path.' },
       gain: { title: 'Input level (gain)', intro: 'The singer stepped back from the mic, so the vocal arrives too quiet. Gain sets how strong the signal is when it enters the mixer.' },
-      band: { title: 'Bring in the band', intro: 'The guitar, bass and drums are playing into the console, but none of them reach the room yet, and their gain is too low.' },
-      balance: { title: 'Make it sound like a band', intro: 'Everything reaches the room, but the singer is buried under the band. Balance the faders.' },
+      band: { title: 'Bring in the band', intro: 'The guitar, bass and drums are playing into the console, but none of them reach the audience yet, and their gain is too low.' },
+      balance: { title: 'Make it sound like a band', intro: 'Everything reaches the audience, but the singer is buried under the band. Balance the faders.' },
       faults: { title: 'Fix the gig', intro: 'Something goes wrong at every gig. Each problem below has one cause. Find it and fix it.' },
     },
     /** Objectives repeated per instrument in the band stage. {name} = channel name, {the}/{The} = name in a sentence, {of} = possessive, {n} = channel number. */
     strip: {
       ready: {
-        title: 'Get {the} to the room.',
+        title: 'Get {the} to the audience.',
         why: 'Same chain as the vocal: gain, fader, send to Main LR.',
         learned: '{The} is in the mix.',
         hint: 'Select channel {n}, set its GAIN so the meter peaks in the green, raise its fader, and press MAIN LR BUS.',
@@ -176,7 +176,7 @@ const en = {
       },
       send: {
         title: 'Send {name} to the main speakers.',
-        why: 'A channel only reaches the room when it is sent to Main LR.',
+        why: 'A channel only reaches the audience when it is sent to Main LR.',
         learned: '{name} is in the mix.',
         hint: 'With channel {n} selected, press MAIN LR BUS.',
       },
@@ -184,7 +184,7 @@ const en = {
     objectives: {
       'find-signal': {
         title: 'Watch the Vocal meter on channel 1. Signal is arriving from the mic.',
-        why: 'The meter shows sound reaching the mixer, even though the room is silent.',
+        why: 'The meter shows sound reaching the mixer, even though the audience hears nothing.',
         learned: 'Signal is arriving. Now open the path to the speakers.',
         hint: 'Look at the small LED meter on channel 1, under SELECT.',
       },
@@ -196,7 +196,7 @@ const en = {
       },
       'vocal-send': {
         title: 'Send the Vocal to the main speakers: SELECT channel 1, then press MAIN LR BUS.',
-        why: 'A channel only reaches the room when it is sent to the Main LR bus.',
+        why: 'A channel only reaches the audience when it is sent to the Main LR bus.',
         learned: 'The vocal is on the Main LR bus. One more stage to open.',
         hint: 'SELECT is the top button on channel 1. MAIN LR BUS is in the BUS MIXES section at the top.',
       },
@@ -229,7 +229,7 @@ const en = {
         why: 'Gain and faders both change level, but they do different jobs.',
         learned: 'Right: the meter is green, so the input is fine. Use the fader to change how loud it is in the mix.',
         hint: 'Ask yourself: is the input level wrong, or just its place in the mix?',
-        question: 'The vocal is too loud in the room, but its meter is peaking in the green. What do you move?',
+        question: 'The vocal is too loud for the audience, but its meter is peaking in the green. What do you move?',
         options: { gain: 'Its GAIN', fader: 'Its channel fader', main: 'The MAIN fader' },
         explain: 'Gain is already right (green). The channel fader changes this channel in the mix without touching the others.',
       },
@@ -252,7 +252,7 @@ const en = {
         hint: 'Look for a red CLIP light. Select the bass and turn its GAIN down.',
       },
       'fault-main': {
-        title: '“The whole room just went silent.”',
+        title: '“Suddenly the audience can’t hear anything.”',
         why: 'When everything stops at once, look where everything meets.',
         learned: 'The main fader had been pulled down. Everything passes through it.',
         hint: 'Every channel meter still moves. Check the MAIN fader.',
