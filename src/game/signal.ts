@@ -5,6 +5,8 @@ interface Frame { t: number; inputs: number[]; outputs: number[] }
 interface Bucket { t: number; source: number[] }
 
 const BUCKET_MS = 100
+/** After a gain change the audio graph and meter take a moment to catch up; peaks in that time aren't trusted. */
+const GAIN_SETTLE_MS = 250
 
 /**
  * Keeps a history of measured peaks so objectives can judge levels the way a person reads a meter:
@@ -17,6 +19,8 @@ const BUCKET_MS = 100
 export class SignalMonitor {
   private frames: Frame[] = []
   private buckets: Bucket[] = []
+  /** Per channel: the gain last seen and when it last changed. */
+  private gainSeen: { db: number; at: number }[] = []
   constructor(public windowMs = 2000, public clipDb = -0.1, public levelWindowMs = 30000) {}
 
   /** `gainsDb` is each channel's gain when `inputs` were measured. */
@@ -25,14 +29,18 @@ export class SignalMonitor {
     const cutoff = t - this.windowMs
     while (this.frames.length && this.frames[0]!.t < cutoff) this.frames.shift()
 
-    const source = inputs.map((v, i) => toDb(v) - (gainsDb[i] ?? 0))
+    const source = inputs.map((v, i) => {
+      const db = gainsDb[i] ?? 0, seen = this.gainSeen[i]
+      if (!seen || seen.db !== db) this.gainSeen[i] = { db, at: t }
+      return t - this.gainSeen[i]!.at < GAIN_SETTLE_MS ? -Infinity : toDb(v) - db
+    })
     const last = this.buckets.at(-1)
     if (last && t - last.t < BUCKET_MS) last.source = last.source.map((v, i) => Math.max(v, source[i] ?? -Infinity))
     else this.buckets.push({ t, source })
     const levelCutoff = t - this.levelWindowMs
     while (this.buckets.length && this.buckets[0]!.t < levelCutoff) this.buckets.shift()
   }
-  reset() { this.frames = []; this.buckets = [] }
+  reset() { this.frames = []; this.buckets = []; this.gainSeen = [] }
 
   /** Loudest input peak on channel `i` in the short window, dBFS: what the meter shows now. */
   inputPeakDb(i: number) { return toDb(Math.max(0, ...this.frames.map(f => f.inputs[i] ?? 0))) }

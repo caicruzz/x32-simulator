@@ -8,7 +8,9 @@ import type { ChannelSource, ConsoleState } from './console/state'
  * control in sync with the audio graph and exposes meter sources. Shared by free play
  * and the levels. Audio can only start from a user gesture, so call start() from a click.
  */
-export function useConsoleAudio(state: ConsoleState, profile: ConsoleProfile, sources: ChannelSource[], { loop = true, startAt = 0 } = {}) {
+export function useConsoleAudio(state: ConsoleState, profile: ConsoleProfile, sources: ChannelSource[],
+  { loop = true, loopRegion }: { loop?: boolean; /** Loop only this part of the song, [start, end] seconds. */ loopRegion?: readonly [number, number] } = {},
+) {
   /** `error` holds a message key, so the screen shows it in the current language. */
   const playing = ref(false), busy = ref(false), error = ref('')
   let mixer: Mixer | undefined
@@ -41,7 +43,7 @@ export function useConsoleAudio(state: ConsoleState, profile: ConsoleProfile, so
         }))
         sync()
       }
-      await mixer.start(() => { playing.value = false }, { loop, offset: startAt })
+      await mixer.start(() => { playing.value = false }, { loop, loopRegion, offset: loopRegion?.[0] ?? 0 })
       playing.value = true
     } catch {
       mixer?.dispose(); mixer = undefined

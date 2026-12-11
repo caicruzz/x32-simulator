@@ -1,6 +1,6 @@
 # First Mix
 
-A browser-only audio routing trainer built with Vue 3, TypeScript and Web Audio. Five synchronized stems of a 3-minute song (vocal, guitar, bass, drums, piano) live in `public/audio` as mono 128 kbps MP3s; each channel has a download link in free play. Real songs have quiet passages, so gain and balance objectives judge each channel by the loudest peak of the last 30 seconds, adjusted for the current gain (`SignalMonitor.inputLevelDb`).
+A browser-only audio routing trainer built with Vue 3, TypeScript and Web Audio. Five synchronized stems of a 3-minute song (vocal, guitar, bass, drums, piano) live in `public/audio` as mono 128 kbps MP3s; each channel has a download link in free play. Free play plays the whole song; levels loop an 8-bar chorus where every track plays (`LEVEL1_LOOP`). Real songs have quiet passages, so gain and balance objectives judge each channel by the loudest peak of the last 30 seconds, adjusted for the current gain (`SignalMonitor.inputLevelDb`).
 
 ## Development
 

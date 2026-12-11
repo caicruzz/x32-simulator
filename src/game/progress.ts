@@ -24,4 +24,17 @@ export function completeStage(p: Progress, levelId: string, stageId: string): Pr
   return { ...p, levels: { ...p.levels, [levelId]: { completedStages: [...done, stageId] } } }
 }
 
+/** Replaying a stage: it no longer counts as complete until it is finished again. */
+export function restartStage(p: Progress, levelId: string, stageId: string): Progress {
+  const done = p.levels[levelId]?.completedStages ?? []
+  if (!done.includes(stageId)) return p
+  return { ...p, levels: { ...p.levels, [levelId]: { completedStages: done.filter(s => s !== stageId) } } }
+}
+
+/** Playing a finished level again from the top: clears its completed stages. */
+export function resetLevel(p: Progress, levelId: string): Progress {
+  if (!p.levels[levelId]?.completedStages.length) return p
+  return { ...p, levels: { ...p.levels, [levelId]: { completedStages: [] } } }
+}
+
 export const completedStages = (p: Progress, levelId: string) => p.levels[levelId]?.completedStages ?? []

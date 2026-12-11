@@ -3,23 +3,28 @@ import type { ConsoleState } from '../console/state'
 import type { Level, Objective, ObjectiveContext } from './types'
 
 /**
- * Stems in channel order. Gains put each stem's loudest passages near −12 dBFS on its input meter
- * (measured as the loudest peak over 30 s windows of the mono files, as SignalMonitor.inputLevelDb
- * judges it; the piano is set for its quieter middle section, its intro and outro run hotter).
+ * Stems in channel order. Gains put each stem's loudest peak in the chorus loop near −12 dBFS on
+ * its input meter, as SignalMonitor.inputLevelDb judges it.
  */
 export const LEVEL1_SOURCES = [
-  { name: 'Vocal', color: '#2f6dff', stem: 'vocal', gain: 34 },
-  { name: 'Guitar', color: '#f0a531', stem: 'guitar', gain: 37 },
-  { name: 'Bass', color: '#a44df0', stem: 'bass', gain: 40 },
-  { name: 'Drums', color: '#2fc65a', stem: 'drums', gain: 30 },
-  { name: 'Piano', color: '#25b8c4', stem: 'piano', gain: 41 },
+  { name: 'Vocal', color: '#2f6dff', stem: 'vocal', gain: 32 },
+  { name: 'Guitar', color: '#f0a531', stem: 'guitar', gain: 36 },
+  { name: 'Bass', color: '#a44df0', stem: 'bass', gain: 35 },
+  { name: 'Drums', color: '#2fc65a', stem: 'drums', gain: 29 },
+  { name: 'Piano', color: '#25b8c4', stem: 'piano', gain: 45 },
 ]
-/** Seconds into the song where Level 1 starts playing: the vocal enters at about 7 s. */
-export const LEVEL1_START_S = 8
+/**
+ * The part of the song levels loop, in seconds: 8 bars of the chorus (bars 70–77 at about 134.5 BPM),
+ * the longest stretch where all five tracks play steadily. The end is matched to the start by
+ * cross-correlating the drums, so the loop doesn't stumble.
+ */
+export const LEVEL1_LOOP = [125.39, 139.667] as const
 
 const VOCAL = 0, GUITAR = 1, BASS = 2, DRUMS = 3, PIANO = 4
 const BAND = [GUITAR, BASS, DRUMS, PIANO]
 const ALL = [VOCAL, ...BAND]
+/** The piano is optional in stage 3: its gain is preset and it waits, unsent, for the learner to bring it in. */
+const REQUIRED_BAND = [GUITAR, BASS, DRUMS]
 const GOOD_GAIN = LEVEL1_SOURCES.map(s => s.gain)
 const LOW_GAIN_DROP = 20
 
@@ -195,9 +200,9 @@ export const level1: Level = {
       msg: 'level1.stages.band',
       init: (s, p) => {
         silentConsole(s, p); vocalUp(s)
-        for (const i of BAND) s.channels[i]!.gain = GOOD_GAIN[i]! - LOW_GAIN_DROP
+        for (const i of REQUIRED_BAND) s.channels[i]!.gain = GOOD_GAIN[i]! - LOW_GAIN_DROP
       },
-      objectives: [...stripObjectives(GUITAR, true), ...stripObjectives(BASS, false), ...stripObjectives(DRUMS, false), ...stripObjectives(PIANO, false)],
+      objectives: [...stripObjectives(GUITAR, true), ...stripObjectives(BASS, false), ...stripObjectives(DRUMS, false)],
     },
     {
       id: 'balance',

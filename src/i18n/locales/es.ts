@@ -149,7 +149,7 @@ const es: Messages = {
     stages: {
       singer: { title: 'Que el público oiga al cantante', intro: 'La banda está tocando y el cantante está cantando, pero el público no oye nada. Sigue la señal y abre cada paso del camino.' },
       gain: { title: 'Nivel de entrada (ganancia)', intro: 'El cantante se alejó del micrófono, así que la voz llega muy baja. La ganancia (gain) define qué tan fuerte entra la señal a la consola.' },
-      band: { title: 'Suma a la banda', intro: 'La guitarra, el bajo, la batería y el piano están entrando a la consola, pero ninguno llega todavía al público, y su ganancia está muy baja.' },
+      band: { title: 'Suma a la banda', intro: 'La guitarra, el bajo y la batería están entrando a la consola, pero ninguno llega todavía al público, y su ganancia está muy baja.' },
       balance: { title: 'Que suene como una banda', intro: 'Todo llega al público, pero la banda tapa al cantante. Equilibra los faders.' },
       faults: { title: 'Salva el concierto', intro: 'En todo concierto algo sale mal. Cada problema tiene una sola causa. Encuéntrala y arréglala.' },
     },

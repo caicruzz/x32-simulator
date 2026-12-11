@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import { x32Compact } from '../console/profile'
 import { createConsoleState } from '../console/state'
 import X32Surface from '../console/X32Surface.vue'
 import CoachPanel from '../game/CoachPanel.vue'
 import SignalFlow from '../game/SignalFlow.vue'
 import type { SignalSnapshot } from '../game/flow'
-import { LEVEL1_SOURCES, LEVEL1_START_S } from '../game/level1'
-import { completedStages, completeStage, type Progress } from '../game/progress'
+import { LEVEL1_LOOP, LEVEL1_SOURCES } from '../game/level1'
+import { completedStages, completeStage, resetLevel, restartStage, type Progress } from '../game/progress'
 import { StageRunner } from '../game/runner'
 import { useGameText } from '../game/text'
 import { SignalMonitor } from '../game/signal'
@@ -20,8 +20,8 @@ const emit = defineEmits<{ progress: [Progress] }>()
 const profile = x32Compact
 const sources = LEVEL1_SOURCES
 const state = createConsoleState(profile, sources, {})
-// Start just before the vocal comes in, so the first objective ("signal is arriving") is true at once.
-const audio = useConsoleAudio(state, profile, sources, { startAt: LEVEL1_START_S })
+// Levels loop the chorus, where every track plays, so levels don't swing between song sections.
+const audio = useConsoleAudio(state, profile, sources, { loopRegion: LEVEL1_LOOP })
 const { t, channelName, objectiveText, stageText, levelText } = useGameText()
 const monitor = new SignalMonitor()
 const answers = reactive<Record<string, string>>({})
@@ -32,6 +32,12 @@ const ctx: ObjectiveContext = {
 
 const done = computed(() => completedStages(props.progress, props.level.id))
 const firstOpen = props.level.stages.findIndex(s => !done.value.includes(s.id))
+/** The newest progress, including changes emitted but not yet passed back down as a prop. */
+let latest = props.progress
+watch(() => props.progress, p => { latest = p })
+function save(p: Progress) { if (p !== latest) { latest = p; emit('progress', p) } }
+// Opening a finished level plays it again from the top, with fresh progress.
+if (firstOpen < 0) save(resetLevel(latest, props.level.id))
 const stageIndex = ref(firstOpen < 0 ? 0 : firstOpen)
 const stage = computed(() => props.level.stages[stageIndex.value]!)
 const runner = shallowRef<StageRunner>()
@@ -40,8 +46,13 @@ const snapshot = reactive<SignalSnapshot>({ playing: false, inputDb: [], inputCl
 const levelDone = computed(() => props.level.stages.every(s => done.value.includes(s.id)))
 const isLast = computed(() => stageIndex.value === props.level.stages.length - 1)
 
+/** Bumped on every stage (re)start so a running "Show me" stops moving controls. */
+let showMeRun = 0
+
 function startStage(i: number) {
+  showMeRun++
   stageIndex.value = i
+  save(restartStage(latest, props.level.id, props.level.stages[i]!.id))
   const r = new StageRunner(props.level.stages[i]!, performance.now())
   r.start(state, profile)
   runner.value = r
@@ -69,7 +80,7 @@ function frame(now: number) {
   monitor.push(now, inputs, outputs, state.channels.map(c => c.gain))
   for (const e of r.tick(now, ctx)) {
     if (e.type === 'objective-complete') { view.learned = e.objective; view.wrong = ''; audio.chime() }
-    else { view.stageDone = true; emit('progress', completeStage(props.progress, props.level.id, r.stage.id)) }
+    else { view.stageDone = true; save(completeStage(latest, props.level.id, r.stage.id)) }
   }
   view.index = r.index
   view.hint = r.hintVisible(now)
@@ -104,25 +115,38 @@ async function requestHint() {
 }
 
 const reduceMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
-const tools: ShowMeTools = {
-  wait: ms => new Promise(r => setTimeout(r, ms)),
-  animate: (get, set, target, ms = 900) => new Promise(resolve => {
-    const from = get(), t0 = performance.now()
-    if (reduceMotion || from === target) { set(target); resolve(); return }
-    const step = (t: number) => {
-      const k = Math.min(1, (t - t0) / ms), ease = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2
-      set(from + (target - from) * ease)
-      if (k < 1) requestAnimationFrame(step); else resolve()
-    }
-    requestAnimationFrame(step)
-  }),
+class ShowMeCancelled extends Error {}
+/**
+ * Show-me tools for one run. Once the stage restarts, they reject, so a show-me stops at its next
+ * wait or animation and never writes to the new stage's console.
+ */
+function showMeTools(run: number): ShowMeTools {
+  const live = () => run === showMeRun
+  return {
+    wait: ms => new Promise((resolve, reject) => setTimeout(() => (live() ? resolve() : reject(new ShowMeCancelled())), ms)),
+    animate: (get, set, target, ms = 900) => new Promise((resolve, reject) => {
+      if (!live()) { reject(new ShowMeCancelled()); return }
+      const from = get(), t0 = performance.now()
+      if (reduceMotion || from === target) { set(target); resolve(); return }
+      const step = (t: number) => {
+        if (!live()) { reject(new ShowMeCancelled()); return }
+        const k = Math.min(1, (t - t0) / ms), ease = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2
+        set(from + (target - from) * ease)
+        if (k < 1) requestAnimationFrame(step); else resolve()
+      }
+      requestAnimationFrame(step)
+    }),
+  }
 }
 async function showMe() {
   const o = objective.value
   if (!o?.showMe || view.showingMe) return
+  const run = showMeRun
   view.showingMe = true
   runner.value?.requestHint(); view.hint = true
-  try { await o.showMe(ctx, tools) } finally { view.showingMe = false }
+  try { await o.showMe(ctx, showMeTools(run)) }
+  catch (e) { if (!(e instanceof ShowMeCancelled)) throw e }
+  finally { if (run === showMeRun) view.showingMe = false }
 }
 function answer(id: string) {
   const o = objective.value
