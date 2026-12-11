@@ -69,17 +69,20 @@ export class Mixer {
   setMainMute(muted: boolean) { this.ramp(this.mainMute.gain, muted ? 0 : 1) }
 
   /**
-   * Start every stem in sync, `offset` seconds into the song. With `loop`, the song repeats from the
-   * top until stop() and `onEnd` never fires.
+   * Start every stem in sync, `offset` seconds into the song. With `loop`, the song repeats until
+   * stop() and `onEnd` never fires: the whole song, or only `loopRegion` ([start, end] seconds).
    */
-  async start(onEnd: () => void, { loop = false, offset = 0 } = {}) {
+  async start(onEnd: () => void, { loop = false, offset = 0, loopRegion }: { loop?: boolean; offset?: number; loopRegion?: readonly [number, number] } = {}) {
     await this.context.resume(); this.stop()
     const end = Math.max(...this.channels.map(c => c.buffer?.duration ?? 0))
     const when = this.context.currentTime + 0.08
     this.channels.forEach(c => {
       if (!c.buffer) return
       const source = this.context.createBufferSource(); source.buffer = c.buffer; source.connect(c.trim)
-      if (loop) source.loop = true
+      if (loop) {
+        source.loop = true
+        if (loopRegion) { source.loopStart = loopRegion[0]; source.loopEnd = loopRegion[1] }
+      }
       else if (c.buffer.duration === end) source.onended = onEnd
       source.start(when, offset % c.buffer.duration); this.sources.push(source)
     })

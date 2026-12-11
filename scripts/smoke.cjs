@@ -50,7 +50,9 @@ const URL=process.env.APP_URL||'http://localhost:5173';
  await page.getByText('STAGE 1 COMPLETE').waitFor({timeout:8000});if(!await until(sounding))throw Error('Stage 1 should end with sound');
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('first-mix:progress')||'{}'));if(!saved.levels?.['level-1']?.completedStages?.includes('singer'))throw Error('Progress not saved');
  console.log('Level 1 stage 1 completes and saves progress');
- await page.getByRole('button',{name:/Next: Input level/}).click();await waitObjective('turn GAIN');if(!await until(sounding))throw Error('Stage 2 should start with the vocal up');console.log('Stage 2 starts');
+ await page.getByRole('button',{name:'Replay this stage'}).click();await page.waitForTimeout(200);
+ const replayed=await page.evaluate(()=>JSON.parse(localStorage.getItem('first-mix:progress')||'{}'));if(replayed.levels?.['level-1']?.completedStages?.includes('singer'))throw Error('Replaying a stage should unmark it');console.log('Replaying a stage unmarks it in saved progress');
+ await page.getByRole('button',{name:/Input level/}).click();await waitObjective('turn GAIN');if(!await until(sounding))throw Error('Stage 2 should start with the vocal up');console.log('Stage 2 starts');
  // Spanish: the header switch translates the running level in place and is remembered; ?lang=es works for shared links.
  await page.getByRole('button',{name:'Español'}).click();await waitObjective('gira GAIN');
  if(await page.evaluate(()=>document.documentElement.lang)!=='es'||!await page.getByRole('slider',{name:'Fader de Voz',exact:true}).count())throw Error('Spanish switch failed');

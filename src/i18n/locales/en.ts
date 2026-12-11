@@ -151,7 +151,7 @@ const en = {
     stages: {
       singer: { title: 'Let the audience hear the singer', intro: 'The band is playing and the singer is singing, but the audience hears nothing. Follow the signal and open each stage of the path.' },
       gain: { title: 'Input level (gain)', intro: 'The singer stepped back from the mic, so the vocal arrives too quiet. Gain sets how strong the signal is when it enters the mixer.' },
-      band: { title: 'Bring in the band', intro: 'The guitar, bass, drums and piano are playing into the console, but none of them reach the audience yet, and their gain is too low.' },
+      band: { title: 'Bring in the band', intro: 'The guitar, bass and drums are playing into the console, but none of them reach the audience yet, and their gain is too low.' },
       balance: { title: 'Make it sound like a band', intro: 'Everything reaches the audience, but the singer is buried under the band. Balance the faders.' },
       faults: { title: 'Fix the gig', intro: 'Something goes wrong at every gig. Each problem below has one cause. Find it and fix it.' },
     },

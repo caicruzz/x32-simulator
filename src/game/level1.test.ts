@@ -3,7 +3,7 @@ import { x32Compact as profile } from '../console/profile'
 import { createConsoleState } from '../console/state'
 import { flowSteps } from './flow'
 import { gainGood, level1, LEVEL1_SOURCES, postFaderDb } from './level1'
-import { completeStage, completedStages, loadProgress, PROGRESS_KEY, saveProgress } from './progress'
+import { completeStage, completedStages, loadProgress, PROGRESS_KEY, resetLevel, restartStage, saveProgress } from './progress'
 import { StageRunner } from './runner'
 import { SignalMonitor } from './signal'
 import type { ObjectiveContext } from './types'
@@ -49,6 +49,16 @@ describe('level 1', () => {
     for (let t = 1550; t <= 9000; t += 50) ctx.signal.push(t, [amp(-35)], [amp(-20), amp(-20)], gains)
     expect(ctx.signal.inputPeakDb(0)).toBeCloseTo(-35)
     expect(gainGood(ctx, 0)).toBe(true)
+  })
+
+  it('ignores peaks while the audio is still catching up with a gain change', () => {
+    const ctx = setup([-12])
+    const gains = ctx.state.channels.map(c => c.gain)
+    gains[0]! -= 20
+    // The meter still reads the old level for a moment after the knob moved.
+    ctx.signal.push(1550, [amp(-12)], [amp(-20), amp(-20)], gains)
+    ctx.state.channels[0]!.gain -= 20
+    expect(ctx.signal.inputLevelDb(0, ctx.state.channels[0]!.gain)).toBeCloseTo(-32)
   })
 
   it('reflects a gain change at once, without waiting for the window to roll over', () => {
@@ -115,5 +125,15 @@ describe('progress', () => {
     expect(completedStages(loadProgress(storage), 'level-1')).toEqual(['singer'])
     store.set(PROGRESS_KEY, '{not json')
     expect(loadProgress(storage).levels).toEqual({})
+  })
+
+  it('replaying a stage unmarks it, and replaying a finished level clears it', () => {
+    let p = completeStage(completeStage(loadProgress(undefined), 'level-1', 'singer'), 'level-1', 'gain')
+    p = restartStage(p, 'level-1', 'singer')
+    expect(completedStages(p, 'level-1')).toEqual(['gain'])
+    expect(restartStage(p, 'level-1', 'singer')).toBe(p)
+    p = resetLevel({ ...p, welcomed: true }, 'level-1')
+    expect(completedStages(p, 'level-1')).toEqual([])
+    expect(p.welcomed).toBe(true)
   })
 })
