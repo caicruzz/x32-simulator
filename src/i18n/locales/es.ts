@@ -19,7 +19,7 @@ const es: Messages = {
   home: {
     kicker: 'APRENDE SONIDO EN VIVO EN UNA CONSOLA REALISTA',
     title1: 'Del escenario.',
-    title2: 'A la tarima.',
+    title2: 'Al público.',
     lead1: 'Niveles cortos y prácticos, con una banda real sonando a través de una consola digital.',
     lead2: 'No necesitas experiencia.',
     levelCard: 'NIVEL {n} · {done}/{total} ETAPAS',
@@ -54,7 +54,7 @@ const es: Messages = {
     songNote: 'Canción original de práctica de 96 segundos, en bucle · Melodía vocal sintética, guitarra, bajo y batería · Empieza con el volumen bajo.',
     tipTitle: '→ Empieza por la señal.',
     tip1: 'Presiona SELECT en un canal, usa GAIN para ajustar su nivel de entrada y MAIN LR BUS para enviarlo a los parlantes principales.',
-    tip2: 'Cada fader de canal define su parte en la mezcla; el fader MAIN define el nivel que llega a la tarima.',
+    tip2: 'Cada fader de canal define su parte en la mezcla; el fader MAIN define el nivel que llega al público.',
     download: '↓ {name} WAV',
     downloadLabel: 'Descargar la pista de práctica: {name}',
   },
@@ -100,7 +100,7 @@ const es: Messages = {
     playing: 'Tocando', stopped: 'Detenido',
     clipping: '¡Saturando!', noSignal: 'Sin señal', tooLow: 'Muy bajo', hot: 'Muy alto', good: 'Buen nivel',
     muted: 'Silenciado', sent: 'Enviado', notSent: 'Sin enviar',
-    sound: 'Suena en la tarima', silent: 'En silencio',
+    sound: 'Suena para el público', silent: 'En silencio',
   },
   console: {
     surface: 'Consola {name}',
@@ -134,7 +134,7 @@ const es: Messages = {
     drums: { name: 'Batería', the: 'la batería', of: 'de la batería' },
   },
   level1: {
-    title: 'Lleva la banda a la tarima',
+    title: 'Lleva la banda al público',
     summary: 'Sigue la señal del escenario a los parlantes: ganancia, fader del canal, bus Main LR, fader principal y FOH (front of house).',
     terms: {
       signal: { term: 'Señal', meaning: 'Sonido convertido en electricidad (y luego en números) para que la consola pueda trabajar con él.' },
@@ -146,15 +146,15 @@ const es: Messages = {
       foh: { term: 'FOH (front of house)', meaning: 'Los parlantes principales que escucha el público, y la posición de mezcla que los controla.' },
     },
     stages: {
-      singer: { title: 'Lleva al cantante a la tarima', intro: 'La banda está tocando y el cantante está cantando, pero el público no oye nada. Sigue la señal y abre cada paso del camino.' },
+      singer: { title: 'Que el público oiga al cantante', intro: 'La banda está tocando y el cantante está cantando, pero el público no oye nada. Sigue la señal y abre cada paso del camino.' },
       gain: { title: 'Nivel de entrada (ganancia)', intro: 'El cantante se alejó del micrófono, así que la voz llega muy baja. La ganancia (gain) define qué tan fuerte entra la señal a la consola.' },
-      band: { title: 'Suma a la banda', intro: 'La guitarra, el bajo y la batería están entrando a la consola, pero ninguno llega todavía a la tarima, y su ganancia está muy baja.' },
-      balance: { title: 'Que suene como una banda', intro: 'Todo llega a la tarima, pero la banda tapa al cantante. Equilibra los faders.' },
+      band: { title: 'Suma a la banda', intro: 'La guitarra, el bajo y la batería están entrando a la consola, pero ninguno llega todavía al público, y su ganancia está muy baja.' },
+      balance: { title: 'Que suene como una banda', intro: 'Todo llega al público, pero la banda tapa al cantante. Equilibra los faders.' },
       faults: { title: 'Salva el concierto', intro: 'En todo concierto algo sale mal. Cada problema tiene una sola causa. Encuéntrala y arréglala.' },
     },
     strip: {
       ready: {
-        title: 'Haz que {the} llegue a la tarima.',
+        title: 'Haz que {the} llegue al público.',
         why: 'La misma cadena que la voz: ganancia, fader y envío a Main LR.',
         learned: '{The} ya está en la mezcla.',
         hint: 'Selecciona el canal {n}, ajusta su GAIN para que el medidor marque picos en verde, sube su fader y presiona MAIN LR BUS.',
@@ -173,7 +173,7 @@ const es: Messages = {
       },
       send: {
         title: 'Envía {the} a los parlantes principales.',
-        why: 'Un canal solo llega a la tarima cuando está enviado a Main LR.',
+        why: 'Un canal solo llega al público cuando está enviado a Main LR.',
         learned: '{The} ya está en la mezcla.',
         hint: 'Con el canal {n} seleccionado, presiona MAIN LR BUS.',
       },
@@ -181,7 +181,7 @@ const es: Messages = {
     objectives: {
       'find-signal': {
         title: 'Mira el medidor de la Voz en el canal 1. Está llegando señal del micrófono.',
-        why: 'El medidor muestra el sonido que llega a la consola, aunque la tarima esté en silencio.',
+        why: 'El medidor muestra el sonido que llega a la consola, aunque el público no oiga nada.',
         learned: 'Está llegando señal. Ahora abre el camino hacia los parlantes.',
         hint: 'Mira el pequeño medidor de LEDs del canal 1, debajo de SELECT.',
       },
@@ -193,7 +193,7 @@ const es: Messages = {
       },
       'vocal-send': {
         title: 'Envía la Voz a los parlantes principales: presiona SELECT en el canal 1 y luego MAIN LR BUS.',
-        why: 'Un canal solo llega a la tarima cuando está enviado al bus Main LR.',
+        why: 'Un canal solo llega al público cuando está enviado al bus Main LR.',
         learned: 'La voz está en el bus Main LR. Falta abrir un paso más.',
         hint: 'SELECT es el botón de arriba del canal 1. MAIN LR BUS está en la sección BUS MIXES, arriba.',
       },
@@ -226,7 +226,7 @@ const es: Messages = {
         why: 'La ganancia y los faders cambian el nivel, pero hacen trabajos distintos.',
         learned: 'Correcto: el medidor está en verde, así que la entrada está bien. Usa el fader para cambiar qué tan fuerte suena en la mezcla.',
         hint: 'Pregúntate: ¿está mal el nivel de entrada, o solo su lugar en la mezcla?',
-        question: 'La voz suena muy fuerte en la tarima, pero su medidor marca picos en verde. ¿Qué mueves?',
+        question: 'La voz suena muy fuerte para el público, pero su medidor marca picos en verde. ¿Qué mueves?',
         options: { gain: 'Su GAIN', fader: 'Su fader de canal', main: 'El fader MAIN' },
         explain: 'La ganancia ya está bien (verde). El fader del canal cambia este canal en la mezcla sin tocar los demás.',
       },
@@ -249,7 +249,7 @@ const es: Messages = {
         hint: 'Busca una luz CLIP roja. Selecciona el bajo y baja su GAIN.',
       },
       'fault-main': {
-        title: '“Toda la tarima se quedó en silencio.”',
+        title: '“De repente, el público no oye nada.”',
         why: 'Cuando todo se apaga a la vez, revisa donde todo se junta.',
         learned: 'Alguien había bajado el fader principal. Todo pasa por ahí.',
         hint: 'Los medidores de todos los canales se siguen moviendo. Revisa el fader MAIN.',
