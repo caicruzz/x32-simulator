@@ -37,7 +37,7 @@ const { t, channelName } = useGameText()
       <h3>{{ t('freePlay.tipTitle') }}</h3>
       <p>{{ t('freePlay.tip1') }}<br>{{ t('freePlay.tip2') }}</p>
       <p>
-        <a v-for="s in sources" :key="s.stem" class="stem-link" :href="`audio/${s.stem}.wav`" download :aria-label="t('freePlay.downloadLabel', { name: channelName(s) })">{{ t('freePlay.download', { name: channelName(s) }) }}</a>
+        <a v-for="s in sources" :key="s.stem" class="stem-link" :href="`audio/${s.stem}.mp3`" download :aria-label="t('freePlay.downloadLabel', { name: channelName(s) })">{{ t('freePlay.download', { name: channelName(s) }) }}</a>
       </p>
     </section>
   </main>

@@ -6,7 +6,7 @@ import X32Surface from '../console/X32Surface.vue'
 import CoachPanel from '../game/CoachPanel.vue'
 import SignalFlow from '../game/SignalFlow.vue'
 import type { SignalSnapshot } from '../game/flow'
-import { LEVEL1_SOURCES } from '../game/level1'
+import { LEVEL1_SOURCES, LEVEL1_START_S } from '../game/level1'
 import { completedStages, completeStage, type Progress } from '../game/progress'
 import { StageRunner } from '../game/runner'
 import { useGameText } from '../game/text'
@@ -20,7 +20,8 @@ const emit = defineEmits<{ progress: [Progress] }>()
 const profile = x32Compact
 const sources = LEVEL1_SOURCES
 const state = createConsoleState(profile, sources, {})
-const audio = useConsoleAudio(state, profile, sources)
+// Start just before the vocal comes in, so the first objective ("signal is arriving") is true at once.
+const audio = useConsoleAudio(state, profile, sources, { startAt: LEVEL1_START_S })
 const { t, channelName, objectiveText, stageText, levelText } = useGameText()
 const monitor = new SignalMonitor()
 const answers = reactive<Record<string, string>>({})
@@ -65,7 +66,7 @@ function frame(now: number) {
   const live = sources.length
   const inputs = Array.from({ length: live }, (_, i) => (audio.playing.value ? audio.level(i) : 0))
   const outputs = audio.playing.value ? [audio.output(0), audio.output(1)] : [0, 0]
-  monitor.push(now, inputs, outputs)
+  monitor.push(now, inputs, outputs, state.channels.map(c => c.gain))
   for (const e of r.tick(now, ctx)) {
     if (e.type === 'objective-complete') { view.learned = e.objective; view.wrong = ''; audio.chime() }
     else { view.stageDone = true; emit('progress', completeStage(props.progress, props.level.id, r.stage.id)) }
@@ -76,7 +77,7 @@ function frame(now: number) {
   if (now - lastSnapshot > 100) {
     lastSnapshot = now
     snapshot.playing = audio.playing.value
-    snapshot.inputDb = inputs.map((_, i) => monitor.inputPeakDb(i))
+    snapshot.inputDb = inputs.map((_, i) => monitor.inputLevelDb(i, state.channels[i]!.gain))
     snapshot.inputClip = inputs.map((_, i) => monitor.inputClipped(i))
     snapshot.outputDb = monitor.outputPeakDb()
   }

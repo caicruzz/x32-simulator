@@ -49,11 +49,11 @@ const en = {
     title2: 'Your mix.',
     lead: 'No objectives, no hints. Everything is routed to the main speakers. Experiment freely.',
     toolbar: 'Free play · {console} style console · Headphones or studio monitors recommended',
-    songNote: '96-second original practice song, looping · Synthetic vocal melody, guitar, bass and drums · Start with low speaker volume.',
+    songNote: '3-minute song, looping · Vocal, guitar, bass, drums and piano · Start with low speaker volume.',
     tipTitle: '→ Start with the signal.',
     tip1: 'Press SELECT on a channel, then use GAIN to set its input level and MAIN LR BUS to send it to the main speakers.',
     tip2: 'Each channel fader sets its part of the mix; the MAIN fader sets the level reaching the audience.',
-    download: '↓ {name} WAV',
+    download: '↓ {name} MP3',
     downloadLabel: 'Download {name} practice track',
   },
   audio: {
@@ -134,6 +134,7 @@ const en = {
     guitar: { name: 'Guitar', the: 'the guitar', of: 'the guitar’s' },
     bass: { name: 'Bass', the: 'the bass', of: 'the bass’s' },
     drums: { name: 'Drums', the: 'the drums', of: 'the drums’' },
+    piano: { name: 'Piano', the: 'the piano', of: 'the piano’s' },
   },
   level1: {
     title: 'Get the band to the audience',
@@ -150,7 +151,7 @@ const en = {
     stages: {
       singer: { title: 'Let the audience hear the singer', intro: 'The band is playing and the singer is singing, but the audience hears nothing. Follow the signal and open each stage of the path.' },
       gain: { title: 'Input level (gain)', intro: 'The singer stepped back from the mic, so the vocal arrives too quiet. Gain sets how strong the signal is when it enters the mixer.' },
-      band: { title: 'Bring in the band', intro: 'The guitar, bass and drums are playing into the console, but none of them reach the audience yet, and their gain is too low.' },
+      band: { title: 'Bring in the band', intro: 'The guitar, bass, drums and piano are playing into the console, but none of them reach the audience yet, and their gain is too low.' },
       balance: { title: 'Make it sound like a band', intro: 'Everything reaches the audience, but the singer is buried under the band. Balance the faders.' },
       faults: { title: 'Fix the gig', intro: 'Something goes wrong at every gig. Each problem below has one cause. Find it and fix it.' },
     },

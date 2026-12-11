@@ -1,6 +1,6 @@
 # First Mix
 
-A browser-only, four-channel audio routing trainer built with Vue 3, TypeScript and Web Audio. Includes an original 96-second synthetic practice arrangement at 80 BPM (C–G–Am–F). The vocal is a synthesized melody, not a recorded singer. Four synchronized mono WAV stems live in `public/audio`; each channel has a download link. `src/song.ts` contains the synthesis source.
+A browser-only audio routing trainer built with Vue 3, TypeScript and Web Audio. Five synchronized stems of a 3-minute song (vocal, guitar, bass, drums, piano) live in `public/audio` as mono 128 kbps MP3s; each channel has a download link in free play. Real songs have quiet passages, so gain and balance objectives judge each channel by the loudest peak of the last 30 seconds, adjusted for the current gain (`SignalMonitor.inputLevelDb`).
 
 ## Development
 

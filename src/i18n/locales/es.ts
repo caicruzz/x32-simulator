@@ -51,11 +51,11 @@ const es: Messages = {
     title2: 'Tu mezcla.',
     lead: 'Sin objetivos ni pistas. Todo está enviado a los parlantes principales. Experimenta libremente.',
     toolbar: 'Juego libre · Consola estilo {console} · Se recomiendan audífonos o monitores de estudio',
-    songNote: 'Canción original de práctica de 96 segundos, en bucle · Melodía vocal sintética, guitarra, bajo y batería · Empieza con el volumen bajo.',
+    songNote: 'Canción de 3 minutos, en bucle · Voz, guitarra, bajo, batería y piano · Empieza con el volumen bajo.',
     tipTitle: '→ Empieza por la señal.',
     tip1: 'Presiona SELECT en un canal, usa GAIN para ajustar su nivel de entrada y MAIN LR BUS para enviarlo a los parlantes principales.',
     tip2: 'Cada fader de canal define su parte en la mezcla; el fader MAIN define el nivel que llega al público.',
-    download: '↓ {name} WAV',
+    download: '↓ {name} MP3',
     downloadLabel: 'Descargar la pista de práctica: {name}',
   },
   audio: {
@@ -132,6 +132,7 @@ const es: Messages = {
     guitar: { name: 'Guitarra', the: 'la guitarra', of: 'de la guitarra' },
     bass: { name: 'Bajo', the: 'el bajo', of: 'del bajo' },
     drums: { name: 'Batería', the: 'la batería', of: 'de la batería' },
+    piano: { name: 'Piano', the: 'el piano', of: 'del piano' },
   },
   level1: {
     title: 'Lleva la banda al público',
@@ -148,7 +149,7 @@ const es: Messages = {
     stages: {
       singer: { title: 'Que el público oiga al cantante', intro: 'La banda está tocando y el cantante está cantando, pero el público no oye nada. Sigue la señal y abre cada paso del camino.' },
       gain: { title: 'Nivel de entrada (ganancia)', intro: 'El cantante se alejó del micrófono, así que la voz llega muy baja. La ganancia (gain) define qué tan fuerte entra la señal a la consola.' },
-      band: { title: 'Suma a la banda', intro: 'La guitarra, el bajo y la batería están entrando a la consola, pero ninguno llega todavía al público, y su ganancia está muy baja.' },
+      band: { title: 'Suma a la banda', intro: 'La guitarra, el bajo, la batería y el piano están entrando a la consola, pero ninguno llega todavía al público, y su ganancia está muy baja.' },
       balance: { title: 'Que suene como una banda', intro: 'Todo llega al público, pero la banda tapa al cantante. Equilibra los faders.' },
       faults: { title: 'Salva el concierto', intro: 'En todo concierto algo sale mal. Cada problema tiene una sola causa. Encuéntrala y arréglala.' },
     },
