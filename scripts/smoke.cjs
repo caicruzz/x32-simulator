@@ -4,7 +4,7 @@ const URL=process.env.APP_URL||'http://localhost:5173';
 (async()=>{
  const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),headless:true,args:['--no-sandbox','--autoplay-policy=no-user-gesture-required']});
  try{
- const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const page=await browser.newPage({locale:'en-US'});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  const peak=name=>page.locator(`[role=meter][aria-label="${name}"]`).evaluate(m=>Number(m.dataset.peak||0));
  const out=async()=>[await peak('Main left level'),await peak('Main right level')];
  const live=['Vocal','Guitar','Bass','Drums'];
@@ -51,6 +51,13 @@ const URL=process.env.APP_URL||'http://localhost:5173';
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('first-mix:progress')||'{}'));if(!saved.levels?.['level-1']?.completedStages?.includes('singer'))throw Error('Progress not saved');
  console.log('Level 1 stage 1 completes and saves progress');
  await page.getByRole('button',{name:/Next: Input level/}).click();await waitObjective('turn GAIN');if(!await until(sounding))throw Error('Stage 2 should start with the vocal up');console.log('Stage 2 starts');
+ // Spanish: the header switch translates the running level in place and is remembered; ?lang=es works for shared links.
+ await page.getByRole('button',{name:'Español'}).click();await waitObjective('gira GAIN');
+ if(await page.evaluate(()=>document.documentElement.lang)!=='es'||!await page.getByRole('slider',{name:'Fader de Voz',exact:true}).count())throw Error('Spanish switch failed');
+ await page.reload();await page.getByText('Pon la música para empezar.').waitFor();console.log('Language switch translates the level and is remembered');
+ await page.getByRole('button',{name:'English'}).click();
+ const es=await browser.newPage({locale:'en-US'});await es.goto(URL+'/?lang=es#/');await es.getByText('Del escenario.').waitFor();await es.setViewportSize({width:390,height:844});
+ if(await es.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth))throw Error('Spanish page overflow');await es.close();console.log('?lang=es link and Spanish mobile bounds passed');
  if(errors.length)throw Error(errors.join('\n'));await page.setViewportSize({width:390,height:844});if(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth))throw Error('Page overflow');console.log('Mobile page bounds passed');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});

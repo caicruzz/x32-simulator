@@ -9,8 +9,9 @@ import type { SignalSnapshot } from '../game/flow'
 import { LEVEL1_SOURCES } from '../game/level1'
 import { completedStages, completeStage, type Progress } from '../game/progress'
 import { StageRunner } from '../game/runner'
+import { useGameText } from '../game/text'
 import { SignalMonitor } from '../game/signal'
-import type { Level, ObjectiveContext, ShowMeTools } from '../game/types'
+import type { Level, Objective, ObjectiveContext, ShowMeTools } from '../game/types'
 import { useConsoleAudio } from '../useConsoleAudio'
 
 const props = defineProps<{ level: Level; progress: Progress }>()
@@ -20,6 +21,7 @@ const profile = x32Compact
 const sources = LEVEL1_SOURCES
 const state = createConsoleState(profile, sources, {})
 const audio = useConsoleAudio(state, profile, sources)
+const { t, channelName, objectiveText, stageText, levelText } = useGameText()
 const monitor = new SignalMonitor()
 const answers = reactive<Record<string, string>>({})
 const ctx: ObjectiveContext = {
@@ -32,7 +34,7 @@ const firstOpen = props.level.stages.findIndex(s => !done.value.includes(s.id))
 const stageIndex = ref(firstOpen < 0 ? 0 : firstOpen)
 const stage = computed(() => props.level.stages[stageIndex.value]!)
 const runner = shallowRef<StageRunner>()
-const view = reactive({ index: 0, hint: false, hold: 0, learned: '', wrong: '', stageDone: false, showingMe: false })
+const view = reactive({ index: 0, hint: false, hold: 0, learned: undefined as Objective | undefined, wrong: '', stageDone: false, showingMe: false })
 const snapshot = reactive<SignalSnapshot>({ playing: false, inputDb: [], inputClip: [], outputDb: -Infinity })
 const levelDone = computed(() => props.level.stages.every(s => done.value.includes(s.id)))
 const isLast = computed(() => stageIndex.value === props.level.stages.length - 1)
@@ -44,12 +46,14 @@ function startStage(i: number) {
   runner.value = r
   monitor.reset()
   for (const k of Object.keys(answers)) delete answers[k]
-  Object.assign(view, { index: 0, hint: false, hold: 0, learned: '', wrong: '', stageDone: false, showingMe: false })
+  Object.assign(view, { index: 0, hint: false, hold: 0, learned: undefined, wrong: '', stageDone: false, showingMe: false })
 }
 
 const objective = computed(() => { void view.index; return view.stageDone ? undefined : runner.value?.current })
 /** The channel the flow strip follows: the selected one, or the first. */
 const focus = computed(() => (typeof state.selected === 'number' && state.channels[state.selected]?.stem ? state.selected : 0))
+const text = computed(() => (objective.value ? objectiveText(objective.value) : undefined))
+const levelCopy = computed(() => levelText(props.level))
 const highlight = computed(() => (view.hint && objective.value ? objective.value.highlight(ctx) : []))
 
 // ---- Frame loop: measure, judge, report -----------------------------------
@@ -63,7 +67,7 @@ function frame(now: number) {
   const outputs = audio.playing.value ? [audio.output(0), audio.output(1)] : [0, 0]
   monitor.push(now, inputs, outputs)
   for (const e of r.tick(now, ctx)) {
-    if (e.type === 'objective-complete') { view.learned = e.objective.learned; view.wrong = ''; audio.chime() }
+    if (e.type === 'objective-complete') { view.learned = e.objective; view.wrong = ''; audio.chime() }
     else { view.stageDone = true; emit('progress', completeStage(props.progress, props.level.id, r.stage.id)) }
   }
   view.index = r.index
@@ -129,12 +133,12 @@ function answer(id: string) {
 
 <template>
   <main class="level">
-    <nav class="stage-nav" aria-label="Stages">
-      <small>LEVEL {{ level.number }} · {{ level.title.toUpperCase() }}</small>
+    <nav class="stage-nav" :aria-label="t('level.stages')">
+      <small>{{ t('level.heading', { n: level.number, title: levelCopy.title.toUpperCase() }) }}</small>
       <ol>
         <li v-for="(s, i) in level.stages" :key="s.id">
           <button class="stage-tab" :class="{ current: i === stageIndex, done: done.includes(s.id) }" :aria-current="i === stageIndex ? 'step' : undefined" @click="startStage(i)">
-            <span aria-hidden="true">{{ done.includes(s.id) ? '✓' : i + 1 }}</span> {{ s.title }}
+            <span aria-hidden="true">{{ done.includes(s.id) ? '✓' : i + 1 }}</span> {{ stageText(s).title }}
           </button>
         </li>
       </ol>
@@ -143,50 +147,50 @@ function answer(id: string) {
     <div class="level-grid">
       <div ref="coachEl">
         <section v-if="view.stageDone" class="stage-done" aria-live="polite">
-          <small>STAGE {{ stageIndex + 1 }} COMPLETE</small>
-          <h2>{{ stage.title }} ✓</h2>
-          <p>{{ view.learned }}</p>
+          <small>{{ t('level.stageComplete', { n: stageIndex + 1 }) }}</small>
+          <h2>{{ stageText(stage).title }} ✓</h2>
+          <p v-if="view.learned">{{ objectiveText(view.learned).learned }}</p>
           <template v-if="isLast || levelDone">
             <div v-if="levelDone" class="recap">
-              <h3>Level {{ level.number }} complete. Here’s what you learned:</h3>
-              <dl><template v-for="t in level.terms" :key="t.term"><dt>{{ t.term }}</dt><dd>{{ t.meaning }}</dd></template></dl>
+              <h3>{{ t('level.levelComplete', { n: level.number }) }}</h3>
+              <dl><template v-for="term in levelCopy.terms" :key="term.id"><dt>{{ term.term }}</dt><dd>{{ term.meaning }}</dd></template></dl>
             </div>
             <div class="stage-done-actions">
-              <button v-if="!isLast" @click="startStage(stageIndex + 1)">Next: {{ level.stages[stageIndex + 1]!.title }} →</button>
-              <a class="button" href="#/">Back to home</a>
-              <a class="button secondary" href="#/free-play">Free play</a>
+              <button v-if="!isLast" @click="startStage(stageIndex + 1)">{{ t('level.next', { title: stageText(level.stages[stageIndex + 1]!).title }) }}</button>
+              <a class="button" href="#/">{{ t('level.home') }}</a>
+              <a class="button secondary" href="#/free-play">{{ t('level.freePlay') }}</a>
             </div>
           </template>
           <div v-else class="stage-done-actions">
-            <button @click="startStage(stageIndex + 1)">Next: {{ level.stages[stageIndex + 1]!.title }} →</button>
-            <button class="secondary" @click="startStage(stageIndex)">Replay this stage</button>
+            <button @click="startStage(stageIndex + 1)">{{ t('level.next', { title: stageText(level.stages[stageIndex + 1]!).title }) }}</button>
+            <button class="secondary" @click="startStage(stageIndex)">{{ t('level.replay') }}</button>
           </div>
         </section>
         <CoachPanel v-else :stage="stage" :objective="objective" :index="view.index" :playing="audio.playing.value" :busy="audio.busy.value"
                     :hint-visible="view.hint" :hold="view.hold" :learned="view.learned" :wrong-answer="view.wrong" :showing-me="view.showingMe"
                     @start="audio.start" @hint="requestHint" @show-me="showMe" @answer="answer" />
-        <p v-if="audio.error.value" role="alert">{{ audio.error.value }}</p>
+        <p v-if="audio.error.value" role="alert">{{ t(audio.error.value) }}</p>
       </div>
-      <section class="level-flow" aria-label="Signal flow">
+      <section class="level-flow" :aria-label="t('level.flow')">
         <div class="level-flow-head">
-          <small>SIGNAL FLOW · {{ state.channels[focus]!.name.toUpperCase() }}</small>
-          <button class="secondary small" @click="audio.toggle" :disabled="audio.busy.value">{{ audio.playing.value ? '■ Stop band' : '▶ Play band' }}</button>
+          <small>{{ t('level.flowHead', { name: channelName(state.channels[focus]!).toUpperCase() }) }}</small>
+          <button class="secondary small" @click="audio.toggle" :disabled="audio.busy.value">{{ audio.playing.value ? t('audio.stopShort') : t('audio.playShort') }}</button>
         </div>
         <SignalFlow :state="state" :profile="profile" :signal="snapshot" :channel="focus" />
-        <p class="level-flow-note">Follows the selected channel. Press SELECT on another channel to trace it.</p>
+        <p class="level-flow-note">{{ t('level.flowNote') }}</p>
       </section>
     </div>
   </main>
   <div v-if="coachHidden && (objective || view.stageDone)" class="objective-bar" role="status">
-    <span v-if="view.stageDone">✓ Stage complete. <a href="#" @click.prevent="coachEl?.scrollIntoView({ behavior: 'smooth' })">See what’s next ↑</a></span>
-    <template v-else-if="objective">
-      <span class="objective-bar-text"><small>{{ view.index + 1 }}/{{ stage.objectives.length }}</small> {{ objective.title }}</span>
-      <span class="objective-bar-hint" v-if="view.hint && !objective.quiz">{{ objective.hint }}</span>
+    <span v-if="view.stageDone">{{ t('level.barDone') }} <a href="#" @click.prevent="coachEl?.scrollIntoView({ behavior: 'smooth' })">{{ t('level.barNext') }}</a></span>
+    <template v-else-if="objective && text">
+      <span class="objective-bar-text"><small>{{ view.index + 1 }}/{{ stage.objectives.length }}</small> {{ text.title }}</span>
+      <span class="objective-bar-hint" v-if="view.hint && !objective.quiz">{{ text.hint }}</span>
       <span class="objective-bar-actions">
-        <button v-if="objective.quiz" class="small" @click="coachEl?.scrollIntoView({ behavior: 'smooth' })">Answer ↑</button>
+        <button v-if="objective.quiz" class="small" @click="coachEl?.scrollIntoView({ behavior: 'smooth' })">{{ t('coach.answer') }}</button>
         <template v-else>
-          <button class="secondary small" :disabled="view.hint" @click="requestHint">Hint</button>
-          <button v-if="objective.showMe" class="secondary small" :disabled="view.showingMe || !audio.playing.value" @click="showMe">Show me</button>
+          <button class="secondary small" :disabled="view.hint" @click="requestHint">{{ t('coach.hint') }}</button>
+          <button v-if="objective.showMe" class="secondary small" :disabled="view.showingMe || !audio.playing.value" @click="showMe">{{ t('coach.showMe') }}</button>
         </template>
       </span>
       <span class="coach-hold objective-bar-hold" :style="{ '--hold': view.hold }" aria-hidden="true"><span /></span>

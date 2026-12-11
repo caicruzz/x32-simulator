@@ -13,8 +13,9 @@
     "build:lib": "npm run build -w audio-mixer-controls"
   },
   "dependencies": {
+    "audio-mixer-controls": "0.1.0",
     "vue": "^3.5.0",
-    "audio-mixer-controls": "0.1.0"
+    "vue-i18n": "^11.4.28"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.0.0",

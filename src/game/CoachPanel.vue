@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useGameText } from './text'
 import type { Objective, Stage } from './types'
 
-defineProps<{
+const props = defineProps<{
   stage: Stage
   objective?: Objective
   index: number
@@ -10,36 +12,39 @@ defineProps<{
   hintVisible: boolean
   /** 0..1 while the objective's check is holding. */
   hold: number
-  /** What the last completed objective taught. */
-  learned: string
+  /** The last completed objective, whose `learned` text is shown. */
+  learned?: Objective
   wrongAnswer: string
   showingMe: boolean
 }>()
 const emit = defineEmits<{ start: []; hint: []; showMe: []; answer: [string] }>()
+const { t, objectiveText, stageText } = useGameText()
+const text = computed(() => props.objective && objectiveText(props.objective))
+const learnedText = computed(() => props.learned && objectiveText(props.learned).learned)
 </script>
 
 <template>
-  <section class="coach" aria-label="Coach">
-    <p class="coach-intro" v-if="index === 0">{{ stage.intro }}</p>
-    <p v-if="learned" class="coach-learned" role="status">✓ {{ learned }}</p>
+  <section class="coach" :aria-label="t('coach.label')">
+    <p class="coach-intro" v-if="index === 0">{{ stageText(stage).intro }}</p>
+    <p v-if="learnedText" class="coach-learned" role="status">✓ {{ learnedText }}</p>
     <div v-if="!playing" class="coach-start">
-      <p>The band is on stage. Start the music to begin.</p>
-      <button :disabled="busy" @click="emit('start')">{{ busy ? 'Preparing audio…' : '▶ Start the band' }}</button>
+      <p>{{ t('coach.startPrompt') }}</p>
+      <button :disabled="busy" @click="emit('start')">{{ busy ? t('audio.preparing') : t('coach.start') }}</button>
     </div>
-    <article v-if="objective" class="coach-objective" :aria-label="`Objective ${index + 1} of ${stage.objectives.length}`">
-      <small>OBJECTIVE {{ index + 1 }} / {{ stage.objectives.length }}</small>
-      <h2>{{ objective.title }}</h2>
-      <p class="coach-why">{{ objective.why }}</p>
-      <div v-if="objective.quiz" class="coach-quiz" role="group" :aria-label="objective.quiz.question">
-        <p class="coach-question">{{ objective.quiz.question }}</p>
-        <button v-for="o in objective.quiz.options" :key="o.id" class="secondary" @click="emit('answer', o.id)">{{ o.text }}</button>
-        <p v-if="wrongAnswer" class="coach-wrong" role="alert">Not quite. {{ objective.hint }}</p>
+    <article v-if="objective && text" class="coach-objective" :aria-label="t('coach.objectiveLabel', { n: index + 1, total: stage.objectives.length })">
+      <small>{{ t('coach.objective', { n: index + 1, total: stage.objectives.length }) }}</small>
+      <h2>{{ text.title }}</h2>
+      <p class="coach-why">{{ text.why }}</p>
+      <div v-if="text.quiz" class="coach-quiz" role="group" :aria-label="text.quiz.question">
+        <p class="coach-question">{{ text.quiz.question }}</p>
+        <button v-for="o in text.quiz.options" :key="o.id" class="secondary" @click="emit('answer', o.id)">{{ o.text }}</button>
+        <p v-if="wrongAnswer" class="coach-wrong" role="alert">{{ t('coach.notQuite') }} {{ text.hint }}</p>
       </div>
       <div class="coach-hold" :style="{ '--hold': hold }" aria-hidden="true"><span /></div>
-      <p v-if="hintVisible && !objective.quiz" class="coach-hint" role="note"><b>Hint:</b> {{ objective.hint }}</p>
+      <p v-if="hintVisible && !objective.quiz" class="coach-hint" role="note"><b>{{ t('coach.hintLabel') }}</b> {{ text.hint }}</p>
       <div class="coach-actions" v-if="!objective.quiz">
-        <button class="secondary" :disabled="hintVisible" @click="emit('hint')">Hint</button>
-        <button v-if="objective.showMe" class="secondary" :disabled="showingMe || !playing" @click="emit('showMe')">{{ showingMe ? 'Watch the console…' : 'Show me' }}</button>
+        <button class="secondary" :disabled="hintVisible" @click="emit('hint')">{{ t('coach.hint') }}</button>
+        <button v-if="objective.showMe" class="secondary" :disabled="showingMe || !playing" @click="emit('showMe')">{{ showingMe ? t('coach.watching') : t('coach.showMe') }}</button>
       </div>
     </article>
   </section>

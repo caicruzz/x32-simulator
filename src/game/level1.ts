@@ -53,14 +53,13 @@ function bandUp(s: ConsoleState) {
 
 const select = (c: ObjectiveContext, i: number | 'main') => { c.state.selected = i }
 
-function stripObjectives(i: number, name: string, guided: boolean): Objective[] {
-  const n = i + 1
+function stripObjectives(i: number, guided: boolean): Objective[] {
+  const source = LEVEL1_SOURCES[i]!.stem
+  const vars = { n: i + 1, source }
+  const n = vars.n
   const ready: Objective = {
-    id: `${name.toLowerCase()}-ready`,
-    title: `Get the ${name.toLowerCase()} to the room.`,
-    why: 'Same chain as the vocal: gain, fader, send to Main LR.',
-    learned: `The ${name.toLowerCase()} is in the mix.`,
-    hint: `Select channel ${n}, set its GAIN so the meter peaks in the green, raise its fader, and press MAIN LR BUS.`,
+    id: `${source}-ready`,
+    msg: 'level1.strip.ready', vars,
     highlight: () => [`ch${n}.select`, 'sel.gain', `ch${n}.fader`, 'sel.mainLR'],
     check: c => channelReady(c, i),
     holdMs: 2000,
@@ -74,32 +73,23 @@ function stripObjectives(i: number, name: string, guided: boolean): Objective[] 
   if (!guided) return [ready]
   return [
     {
-      id: `${name.toLowerCase()}-gain`,
-      title: `Select ${name} and set its gain so the meter peaks in the green.`,
-      why: 'Every channel needs its own input level set first.',
-      learned: `${name} gain is set.`,
-      hint: `Press SELECT on channel ${n}, then turn GAIN until the LEVEL meter peaks around −12.`,
+      id: `${source}-gain`,
+      msg: 'level1.strip.gain', vars,
       highlight: c => (c.state.selected === i ? ['sel.gain', 'sel.meter'] : [`ch${n}.select`]),
       check: c => gainGood(c, i),
       holdMs: 3000,
       showMe: async (c, t) => { select(c, i); await t.animate(() => ch(c, i).gain, v => (ch(c, i).gain = v), GOOD_GAIN[i]!) },
     },
     {
-      id: `${name.toLowerCase()}-fader`,
-      title: `Raise the ${name} fader to around 0.`,
-      why: 'The fader sets how much of this channel goes into the mix.',
-      learned: `${name} fader is up.`,
-      hint: `Drag the channel ${n} fader up to the 0 mark.`,
+      id: `${source}-fader`,
+      msg: 'level1.strip.fader', vars,
       highlight: () => [`ch${n}.fader`],
       check: c => ch(c, i).fader > -20,
       showMe: async (c, t) => { await t.animate(() => ch(c, i).fader, v => (ch(c, i).fader = v), 0) },
     },
     {
-      id: `${name.toLowerCase()}-send`,
-      title: `Send ${name} to the main speakers.`,
-      why: 'A channel only reaches the room when it is sent to Main LR.',
-      learned: `${name} is in the mix.`,
-      hint: `With channel ${n} selected, press MAIN LR BUS.`,
+      id: `${source}-send`,
+      msg: 'level1.strip.send', vars,
       highlight: c => (c.state.selected === i ? ['sel.mainLR'] : [`ch${n}.select`]),
       check: c => channelReady(c, i),
       holdMs: 1000,
@@ -113,60 +103,38 @@ function stripObjectives(i: number, name: string, guided: boolean): Objective[] 
 export const level1: Level = {
   id: 'level-1',
   number: 1,
-  title: 'Get the band to the room',
-  summary: 'Follow the signal from the stage to the speakers: gain, channel fader, Main LR bus, main fader, front of house.',
-  terms: [
-    { term: 'Signal', meaning: 'Sound turned into electricity (and then numbers) so the mixer can work with it.' },
-    { term: 'Gain', meaning: 'How strong the signal is when it enters the mixer. Set it so the meter peaks around −12.' },
-    { term: 'Clipping', meaning: 'Too much gain. The signal hits the ceiling and distorts; the fader cannot fix it.' },
-    { term: 'Channel fader', meaning: 'How much of one channel goes into the mix.' },
-    { term: 'Main LR bus', meaning: 'The path that carries channels to the main speakers. A channel must be sent to it to be heard.' },
-    { term: 'Main fader', meaning: 'The overall level of everything going to the main speakers.' },
-    { term: 'FOH (front of house)', meaning: 'The main speakers the audience hears, and the mix position that runs them.' },
-  ],
+  msg: 'level1',
+  terms: ['signal', 'gain', 'clipping', 'channelFader', 'mainBus', 'mainFader', 'foh'],
   stages: [
     {
       id: 'singer',
-      title: 'Get the singer to the room',
-      intro: 'The band is playing and the singer is singing, but the audience hears nothing. Follow the signal and open each stage of the path.',
+      msg: 'level1.stages.singer',
       init: silentConsole,
       objectives: [
         {
           id: 'find-signal',
-          title: 'Watch the Vocal meter on channel 1. Signal is arriving from the mic.',
-          why: 'The meter shows sound reaching the mixer, even though the room is silent.',
-          learned: 'Signal is arriving. Now open the path to the speakers.',
-          hint: 'Look at the small LED meter on channel 1, under SELECT.',
+          msg: 'level1.objectives.find-signal',
           highlight: () => ['ch1.meter'],
           check: c => c.playing && c.signal.inputPresent(VOCAL),
           holdMs: 2500,
         },
         {
           id: 'vocal-fader',
-          title: 'Raise the Vocal fader (channel 1) to the 0 mark.',
-          why: 'The fader sets how much of this channel goes into the mix.',
-          learned: 'The fader is up, but the channel is not sent anywhere yet.',
-          hint: 'Drag the channel 1 fader cap up until it sits on 0, between −5 and +5.',
+          msg: 'level1.objectives.vocal-fader',
           highlight: () => ['ch1.fader'],
           check: c => faderNear(ch(c, VOCAL).fader, -5, 3),
           showMe: async (c, t) => { await t.animate(() => ch(c, VOCAL).fader, v => (ch(c, VOCAL).fader = v), 0) },
         },
         {
           id: 'vocal-send',
-          title: 'Send the Vocal to the main speakers: SELECT channel 1, then press MAIN LR BUS.',
-          why: 'A channel only reaches the room when it is sent to the Main LR bus.',
-          learned: 'The vocal is on the Main LR bus. One more stage to open.',
-          hint: 'SELECT is the top button on channel 1. MAIN LR BUS is in the BUS MIXES section at the top.',
+          msg: 'level1.objectives.vocal-send',
           highlight: c => (c.state.selected === VOCAL ? ['sel.mainLR'] : ['ch1.select']),
           check: c => ch(c, VOCAL).mainLR,
           showMe: async (c, t) => { select(c, VOCAL); await t.wait(300); ch(c, VOCAL).mainLR = true },
         },
         {
           id: 'main-up',
-          title: 'Raise the MAIN fader on the right.',
-          why: 'Every channel meets at the main fader, which feeds the front-of-house speakers.',
-          learned: 'First sound! Stage → gain → fader → Main LR → main fader → FOH speakers.',
-          hint: 'The MAIN fader is the last fader on the right. Bring it up to around −5.',
+          msg: 'level1.objectives.main-up',
           highlight: () => ['main.fader'],
           check: c => faderNear(c.state.main.fader, -10, 3) && mainOpen(c) && c.signal.outputPresent(),
           showMe: async (c, t) => { await t.animate(() => c.state.main.fader, v => (c.state.main.fader = v), -5) },
@@ -175,16 +143,12 @@ export const level1: Level = {
     },
     {
       id: 'gain',
-      title: 'Input level (gain)',
-      intro: 'The singer stepped back from the mic, so the vocal arrives too quiet. Gain sets how strong the signal is when it enters the mixer.',
+      msg: 'level1.stages.gain',
       init: (s, p) => { silentConsole(s, p); vocalUp(s); s.channels[VOCAL]!.gain = GOOD_GAIN[VOCAL]! - LOW_GAIN_DROP },
       objectives: [
         {
           id: 'gain-green',
-          title: 'Select the Vocal and turn GAIN until the LEVEL meter peaks around −12.',
-          why: 'Gain sets the input level. Aim for peaks between −18 and −6.',
-          learned: 'Good gain: strong signal with room to spare.',
-          hint: 'GAIN is the big knob in CONFIG / PREAMP. Watch the LEVEL / dB meter next to it.',
+          msg: 'level1.objectives.gain-green',
           highlight: c => (c.state.selected === VOCAL ? ['sel.gain', 'sel.meter'] : ['ch1.select']),
           check: c => gainGood(c, VOCAL),
           holdMs: 3000,
@@ -192,10 +156,7 @@ export const level1: Level = {
         },
         {
           id: 'gain-clip',
-          title: 'Now push GAIN too far, until the CLIP light comes on.',
-          why: 'You need to hear what too much gain sounds like.',
-          learned: 'That crunch is clipping. Too much gain distorts, and pulling the fader down cannot fix it.',
-          hint: 'Keep turning GAIN up until the top red CLIP LED lights.',
+          msg: 'level1.objectives.gain-clip',
           highlight: () => ['sel.gain', 'sel.meter'],
           check: c => c.signal.inputClipped(VOCAL),
           holdMs: 300,
@@ -203,10 +164,7 @@ export const level1: Level = {
         },
         {
           id: 'gain-back',
-          title: 'Bring GAIN back down until the meter peaks in the green again.',
-          why: 'Good gain is about the right level going in, not loudness.',
-          learned: 'Clean again. Gain is for the input; faders are for the mix.',
-          hint: 'Turn GAIN down until CLIP stays dark and peaks land around −12.',
+          msg: 'level1.objectives.gain-back',
           highlight: () => ['sel.gain', 'sel.meter'],
           check: c => gainGood(c, VOCAL),
           holdMs: 3000,
@@ -214,44 +172,31 @@ export const level1: Level = {
         },
         {
           id: 'gain-quiz',
-          title: 'Quick check.',
-          why: 'Gain and faders both change level, but they do different jobs.',
-          learned: 'Right: the meter is green, so the input is fine. Use the fader to change how loud it is in the mix.',
-          hint: 'Ask yourself: is the input level wrong, or just its place in the mix?',
+          msg: 'level1.objectives.gain-quiz',
           highlight: () => [],
           check: c => c.answers['gain-quiz'] === 'fader',
           holdMs: 0,
-          quiz: {
-            question: 'The vocal is too loud in the room, but its meter is peaking in the green. What do you move?',
-            options: [{ id: 'gain', text: 'Its GAIN' }, { id: 'fader', text: 'Its channel fader' }, { id: 'main', text: 'The MAIN fader' }],
-            answer: 'fader',
-            explain: 'Gain is already right (green). The channel fader changes this channel in the mix without touching the others.',
-          },
+          quiz: { options: ['gain', 'fader', 'main'], answer: 'fader' },
         },
       ],
     },
     {
       id: 'band',
-      title: 'Bring in the band',
-      intro: 'The guitar, bass and drums are playing into the console, but none of them reach the room yet, and their gain is too low.',
+      msg: 'level1.stages.band',
       init: (s, p) => {
         silentConsole(s, p); vocalUp(s)
         for (const i of [GUITAR, BASS, DRUMS]) s.channels[i]!.gain = GOOD_GAIN[i]! - LOW_GAIN_DROP
       },
-      objectives: [...stripObjectives(GUITAR, 'Guitar', true), ...stripObjectives(BASS, 'Bass', false), ...stripObjectives(DRUMS, 'Drums', false)],
+      objectives: [...stripObjectives(GUITAR, true), ...stripObjectives(BASS, false), ...stripObjectives(DRUMS, false)],
     },
     {
       id: 'balance',
-      title: 'Make it sound like a band',
-      intro: 'Everything reaches the room, but the singer is buried under the band. Balance the faders.',
+      msg: 'level1.stages.balance',
       init: (s, p) => { silentConsole(s, p); vocalUp(s); bandUp(s); s.channels[VOCAL]!.fader = -25; for (const i of [GUITAR, BASS, DRUMS]) s.channels[i]!.fader = 0 },
       objectives: [
         {
           id: 'balance',
-          title: 'Make the singer easy to hear over the band, with nothing in the red.',
-          why: 'Mixing is mostly faders: bring up what matters, tuck in the rest.',
-          learned: 'That is a mix. The vocal sits on top and nothing clips.',
-          hint: 'Raise the Vocal fader, or lower the others, until the vocal is about as loud as the loudest instrument. Keep the main meters out of the red.',
+          msg: 'level1.objectives.balance',
           highlight: () => ['ch1.fader', 'ch2.fader', 'ch3.fader', 'ch4.fader'],
           check: c => {
             const levels = [VOCAL, GUITAR, BASS, DRUMS].map(i => postFaderDb(c, i))
@@ -267,17 +212,13 @@ export const level1: Level = {
     },
     {
       id: 'faults',
-      title: 'Fix the gig',
-      intro: 'Something goes wrong at every gig. Each problem below has one cause. Find it and fix it.',
+      msg: 'level1.stages.faults',
       hintDelayMs: 30000,
       init: (s, p) => { silentConsole(s, p); vocalUp(s); bandUp(s); s.selected = 'main' },
       objectives: [
         {
           id: 'fault-guitar',
-          title: '“The audience can’t hear the guitar.”',
-          why: 'Follow the guitar’s path: input, fader, send, main.',
-          learned: 'The guitar was not sent to the Main LR bus.',
-          hint: 'Its meter moves and its fader is up. Select the guitar and check MAIN LR BUS.',
+          msg: 'level1.objectives.fault-guitar',
           highlight: c => (c.state.selected === GUITAR ? ['sel.mainLR'] : ['ch2.select']),
           setup: s => { s.channels[GUITAR]!.mainLR = false },
           check: c => channelReady(c, GUITAR) && mainOpen(c),
@@ -286,10 +227,7 @@ export const level1: Level = {
         },
         {
           id: 'fault-bass',
-          title: '“The bass sounds crunchy.”',
-          why: 'Crunch usually means clipping at the input.',
-          learned: 'The bass gain was too high and clipping.',
-          hint: 'Look for a red CLIP light. Select the bass and turn its GAIN down.',
+          msg: 'level1.objectives.fault-bass',
           highlight: c => (c.state.selected === BASS ? ['sel.gain', 'sel.meter'] : ['ch3.select', 'ch3.meter']),
           setup: s => { s.channels[BASS]!.gain = GOOD_GAIN[BASS]! + 18 },
           check: c => gainGood(c, BASS),
@@ -298,10 +236,7 @@ export const level1: Level = {
         },
         {
           id: 'fault-main',
-          title: '“The whole room just went silent.”',
-          why: 'When everything stops at once, look where everything meets.',
-          learned: 'The main fader had been pulled down. Everything passes through it.',
-          hint: 'Every channel meter still moves. Check the MAIN fader.',
+          msg: 'level1.objectives.fault-main',
           highlight: () => ['main.fader'],
           setup: (s, p) => { s.main.fader = p.fader.min },
           check: c => faderNear(c.state.main.fader, -15, 3) && mainOpen(c) && c.signal.outputPresent(),
