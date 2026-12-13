@@ -5,6 +5,8 @@ import { createConsoleState } from '../console/state'
 import X32Surface from '../console/X32Surface.vue'
 import CoachPanel from '../game/CoachPanel.vue'
 import SignalFlow from '../game/SignalFlow.vue'
+import StepCallout from '../game/StepCallout.vue'
+import StepText from '../game/StepText.vue'
 import type { SignalSnapshot } from '../game/flow'
 import { LEVEL1_LOOP, LEVEL1_SOURCES } from '../game/level1'
 import { completedStages, completeStage, resetLevel, restartStage, type Progress } from '../game/progress'
@@ -41,7 +43,7 @@ if (firstOpen < 0) save(resetLevel(latest, props.level.id))
 const stageIndex = ref(firstOpen < 0 ? 0 : firstOpen)
 const stage = computed(() => props.level.stages[stageIndex.value]!)
 const runner = shallowRef<StageRunner>()
-const view = reactive({ index: 0, hint: false, hold: 0, learned: undefined as Objective | undefined, wrong: '', stageDone: false, showingMe: false, showMeReady: false })
+const view = reactive({ index: 0, hint: false, hold: 0, learned: undefined as Objective | undefined, wrong: '', stageDone: false, showingMe: false, showMeReady: false, stepsDone: [] as boolean[] })
 const snapshot = reactive<SignalSnapshot>({ playing: false, inputDb: [], inputClip: [], outputDb: -Infinity })
 const levelDone = computed(() => props.level.stages.every(s => done.value.includes(s.id)))
 const isLast = computed(() => stageIndex.value === props.level.stages.length - 1)
@@ -58,7 +60,7 @@ function startStage(i: number) {
   runner.value = r
   monitor.reset()
   for (const k of Object.keys(answers)) delete answers[k]
-  Object.assign(view, { index: 0, hint: false, hold: 0, learned: undefined, wrong: '', stageDone: false, showingMe: false, showMeReady: false })
+  Object.assign(view, { index: 0, hint: false, hold: 0, learned: undefined, wrong: '', stageDone: false, showingMe: false, showMeReady: false, stepsDone: [] })
 }
 
 const objective = computed(() => { void view.index; return view.stageDone ? undefined : runner.value?.current })
@@ -66,6 +68,15 @@ const objective = computed(() => { void view.index; return view.stageDone ? unde
 const focus = computed(() => (typeof state.selected === 'number' && state.channels[state.selected]?.stem ? state.selected : 0))
 const text = computed(() => (objective.value ? objectiveText(objective.value) : undefined))
 const levelCopy = computed(() => levelText(props.level))
+/** The first step not done yet. */
+const currentStep = computed(() => { const i = view.stepsDone.indexOf(false); return i < 0 ? view.stepsDone.length - 1 : i })
+/** Once the hint is up, a callout on the console points at the control for the current step. */
+const callout = computed(() => {
+  const o = objective.value, st = o?.steps?.[currentStep.value]
+  if (!view.hint || !o || !st || !text.value) return undefined
+  const target = st.target?.(ctx) ?? o.highlight(ctx)[0]
+  return target && { target, text: text.value.steps[currentStep.value]!.text, n: currentStep.value + 1 }
+})
 const highlight = computed(() => (view.hint && objective.value ? objective.value.highlight(ctx) : []))
 
 // ---- Frame loop: measure, judge, report -----------------------------------
@@ -85,6 +96,9 @@ function frame(now: number) {
   view.index = r.index
   view.hint = r.hintVisible(now)
   view.showMeReady = r.showMeAvailable(now)
+  const steps = r.current?.steps ?? []
+  const doneNow = steps.map(s => s.done?.(ctx) ?? false)
+  if (doneNow.some((d, i) => d !== view.stepsDone[i]) || doneNow.length !== view.stepsDone.length) view.stepsDone = doneNow
   view.hold = r.holdProgress(now)
   if (now - lastSnapshot > 100) {
     lastSnapshot = now
@@ -195,7 +209,7 @@ function answer(id: string) {
           </div>
         </section>
         <CoachPanel v-else :stage="stage" :objective="objective" :index="view.index" :playing="audio.playing.value" :busy="audio.busy.value"
-                    :hint-visible="view.hint" :hold="view.hold" :learned="view.learned" :wrong-answer="view.wrong" :showing-me="view.showingMe" :show-me-ready="view.showMeReady"
+                    :hint-visible="view.hint" :hold="view.hold" :learned="view.learned" :wrong-answer="view.wrong" :showing-me="view.showingMe" :show-me-ready="view.showMeReady" :steps-done="view.stepsDone" :current-step="currentStep"
                     @start="audio.start" @hint="requestHint" @show-me="showMe" @answer="answer" />
         <p v-if="audio.error.value" role="alert">{{ t(audio.error.value) }}</p>
       </div>
@@ -213,6 +227,7 @@ function answer(id: string) {
     <span v-if="view.stageDone">{{ t('level.barDone') }} <a href="#" @click.prevent="coachEl?.scrollIntoView({ behavior: 'smooth' })">{{ t('level.barNext') }}</a></span>
     <template v-else-if="objective && text">
       <span class="objective-bar-text"><small>{{ view.index + 1 }}/{{ stage.objectives.length }}</small> {{ text.title }}</span>
+      <span v-if="text.steps[currentStep]" class="objective-bar-step"><b>{{ currentStep + 1 }}.</b> <StepText :text="text.steps[currentStep]!.text" /></span>
       <span class="objective-bar-hint" v-if="view.hint && !objective.quiz">{{ text.hint }}</span>
       <span class="objective-bar-actions">
         <button v-if="objective.quiz" class="small" @click="coachEl?.scrollIntoView({ behavior: 'smooth' })">{{ t('coach.answer') }}</button>
@@ -224,6 +239,7 @@ function answer(id: string) {
       <span class="coach-hold objective-bar-hold" :style="{ '--hold': view.hold }" aria-hidden="true"><span /></span>
     </template>
   </div>
+  <StepCallout v-if="callout" :target="callout.target" :text="callout.text" :n="callout.n" />
   <X32Surface :state="state" :profile="profile" :level="audio.level" :output="audio.output" :highlight="highlight" />
 </template>
 
@@ -253,6 +269,8 @@ a.button.secondary{background:transparent;color:#e4e5e8;border:1px solid #7d8794
 .objective-bar a{color:#7dff8f}
 .objective-bar-text{flex:1;min-width:200px;color:#e4e5e8}
 .objective-bar-text small{color:#a9abaf;margin-right:6px}
+.objective-bar-step{flex-basis:100%;order:2;color:#e6e9ee}
+.objective-bar-step .step-key{font-size:11px;padding:3px 6px}
 .objective-bar-hint{flex-basis:100%;order:3;font-size:12px;color:#eadfb8}
 .objective-bar-actions{display:flex;gap:6px}
 .objective-bar-hold{position:absolute;left:0;right:0;bottom:0;margin:0;border-radius:0 0 10px 10px}

@@ -62,6 +62,8 @@ describe('locale files', () => {
           for (const f of ['title', 'why', 'learned', 'hint']) expect(te(`${o.msg}.${f}`), `${o.msg}.${f}`).toBe(true)
           const ot = objectiveText(t, o)
           resolved.push(ot.title, ot.why, ot.learned, ot.hint)
+          for (const st of o.steps ?? []) expect(te(`${o.msg}.steps.${st.id}`), `${o.msg}.steps.${st.id}`).toBe(true)
+          for (const st of ot.steps) { resolved.push(st.text); expect(st.text.split('[[').length, st.text).toBe(st.text.split(']]').length) }
           if (ot.quiz) resolved.push(ot.quiz.question, ot.quiz.explain, ...ot.quiz.options.map(x => x.text))
         }
       }
@@ -75,10 +77,11 @@ describe('locale files', () => {
     const t = i18n.global.t as unknown as (k: string, p?: object) => string
     const band = level1.stages.find(s => s.id === 'band')!
     const fader = band.objectives.find(o => o.id === 'guitar-fader')!
-    expect(objectiveText(t, fader).title).toBe('Sube el fader de la guitarra hasta cerca de 0.')
+    expect(objectiveText(t, fader).title).toBe('Sube el canal de la guitarra.')
     const bass = band.objectives.find(o => o.id === 'bass-ready')!
     expect(objectiveText(t, bass).learned).toBe('El bajo ya está en la mezcla.')
+    expect(objectiveText(t, bass).steps[0]!.text).toBe('Presiona [[SELECT]] en el canal 3 (Bajo)')
     setLocale('en')
-    expect(objectiveText(t, fader).title).toBe('Raise the Guitar fader to around 0.')
+    expect(objectiveText(t, fader).title).toBe('Turn up the Guitar channel.')
   })
 })
