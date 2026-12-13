@@ -1,6 +1,6 @@
 import type { ConsoleProfile } from '../console/profile'
 import type { ConsoleState } from '../console/state'
-import type { Level, Objective, ObjectiveContext } from './types'
+import type { Level, Objective, ObjectiveContext, Step } from './types'
 
 /**
  * Stems in channel order. Gains put each stem's loudest peak in the chorus loop near −12 dBFS on
@@ -48,6 +48,13 @@ export const postFaderDb = (c: ObjectiveContext, i: number) => {
   return c.signal.inputLevelDb(i, x.gain) + x.fader
 }
 
+/** The vocal is within 3 dB of the loudest channel in the mix. */
+const vocalOnTop = (c: ObjectiveContext) => {
+  const levels = ALL.map(i => postFaderDb(c, i))
+  return levels[VOCAL]! >= Math.max(...levels) - 3
+}
+const nothingClips = (c: ObjectiveContext) => !c.signal.outputClipped() && ALL.every(i => !c.signal.inputClipped(i))
+
 // ---- Console set-up helpers ---------------------------------------------
 
 function silentConsole(s: ConsoleState, p: ConsoleProfile) {
@@ -64,6 +71,15 @@ function bandUp(s: ConsoleState) {
   for (const i of BAND) { const c = s.channels[i]!; c.gain = GOOD_GAIN[i]!; c.fader = -5; c.mainLR = true }
 }
 
+// ---- Steps --------------------------------------------------------------
+
+/** Select channel i. Also done once a later step shows the channel was handled, so it doesn't untick. */
+const selectStep = (i: number, alsoDone: (c: ObjectiveContext) => boolean = () => false): Step =>
+  ({ id: 'select', done: c => c.state.selected === i || alsoDone(c), target: () => `ch${i + 1}.select` })
+const gainStep = (i: number): Step => ({ id: 'gain', done: c => gainGood(c, i), target: () => 'sel.gain' })
+const faderStep = (i: number): Step => ({ id: 'fader', done: c => ch(c, i).fader > -20, target: () => `ch${i + 1}.fader` })
+const sendStep = (i: number): Step => ({ id: 'send', done: c => ch(c, i).mainLR, target: () => 'sel.mainLR' })
+
 // ---- Show-me moves --------------------------------------------------------
 
 const select = (c: ObjectiveContext, i: number | 'main') => { c.state.selected = i }
@@ -78,6 +94,7 @@ function stripObjectives(i: number, guided: boolean): Objective[] {
     highlight: () => [`ch${n}.select`, 'sel.gain', `ch${n}.fader`, 'sel.mainLR'],
     check: c => channelReady(c, i),
     holdMs: 2000,
+    steps: [selectStep(i, c => gainGood(c, i)), gainStep(i), faderStep(i), sendStep(i)],
     showMe: async (c, t) => {
       select(c, i)
       await t.animate(() => ch(c, i).gain, v => (ch(c, i).gain = v), GOOD_GAIN[i]!)
@@ -93,6 +110,7 @@ function stripObjectives(i: number, guided: boolean): Objective[] {
       highlight: c => (c.state.selected === i ? ['sel.gain', 'sel.meter'] : [`ch${n}.select`]),
       check: c => gainGood(c, i),
       holdMs: 3000,
+      steps: [selectStep(i, c => gainGood(c, i)), gainStep(i)],
       showMe: async (c, t) => { select(c, i); await t.animate(() => ch(c, i).gain, v => (ch(c, i).gain = v), GOOD_GAIN[i]!) },
     },
     {
@@ -100,6 +118,7 @@ function stripObjectives(i: number, guided: boolean): Objective[] {
       msg: 'level1.strip.fader', vars,
       highlight: () => [`ch${n}.fader`],
       check: c => ch(c, i).fader > -20,
+      steps: [faderStep(i)],
       showMe: async (c, t) => { await t.animate(() => ch(c, i).fader, v => (ch(c, i).fader = v), 0) },
     },
     {
@@ -108,6 +127,7 @@ function stripObjectives(i: number, guided: boolean): Objective[] {
       highlight: c => (c.state.selected === i ? ['sel.mainLR'] : [`ch${n}.select`]),
       check: c => channelReady(c, i),
       holdMs: 1000,
+      steps: [selectStep(i, c => ch(c, i).mainLR), sendStep(i)],
       showMe: async (c, t) => { select(c, i); await t.wait(300); ch(c, i).mainLR = true },
     },
   ]
@@ -132,12 +152,14 @@ export const level1: Level = {
           highlight: () => ['ch1.meter'],
           check: c => c.playing && c.signal.inputPresent(VOCAL),
           holdMs: 2500,
+          steps: [{ id: 'watch', done: c => c.playing && c.signal.inputPresent(VOCAL) }],
         },
         {
           id: 'vocal-fader',
           msg: 'level1.objectives.vocal-fader',
           highlight: () => ['ch1.fader'],
           check: c => faderNear(ch(c, VOCAL).fader, -5, 3),
+          steps: [{ id: 'fader', done: c => faderNear(ch(c, VOCAL).fader, -5, 3) }],
           showMe: async (c, t) => { await t.animate(() => ch(c, VOCAL).fader, v => (ch(c, VOCAL).fader = v), 0) },
         },
         {
@@ -145,6 +167,7 @@ export const level1: Level = {
           msg: 'level1.objectives.vocal-send',
           highlight: c => (c.state.selected === VOCAL ? ['sel.mainLR'] : ['ch1.select']),
           check: c => ch(c, VOCAL).mainLR,
+          steps: [selectStep(VOCAL, c => ch(c, VOCAL).mainLR), sendStep(VOCAL)],
           showMe: async (c, t) => { select(c, VOCAL); await t.wait(300); ch(c, VOCAL).mainLR = true },
         },
         {
@@ -152,6 +175,7 @@ export const level1: Level = {
           msg: 'level1.objectives.main-up',
           highlight: () => ['main.fader'],
           check: c => faderNear(c.state.main.fader, -10, 3) && mainOpen(c) && c.signal.outputPresent(),
+          steps: [{ id: 'main' }],
           showMe: async (c, t) => { await t.animate(() => c.state.main.fader, v => (c.state.main.fader = v), -5) },
         },
       ],
@@ -167,6 +191,7 @@ export const level1: Level = {
           highlight: c => (c.state.selected === VOCAL ? ['sel.gain', 'sel.meter'] : ['ch1.select']),
           check: c => gainGood(c, VOCAL),
           holdMs: 3000,
+          steps: [selectStep(VOCAL, c => gainGood(c, VOCAL)), gainStep(VOCAL)],
           showMe: async (c, t) => { select(c, VOCAL); await t.animate(() => ch(c, VOCAL).gain, v => (ch(c, VOCAL).gain = v), GOOD_GAIN[VOCAL]!) },
         },
         {
@@ -175,6 +200,7 @@ export const level1: Level = {
           highlight: () => ['sel.gain', 'sel.meter'],
           check: c => c.signal.inputClipped(VOCAL),
           holdMs: 300,
+          steps: [{ id: 'gain', target: () => 'sel.gain' }],
           showMe: async (c, t) => { select(c, VOCAL); await t.animate(() => ch(c, VOCAL).gain, v => (ch(c, VOCAL).gain = v), 60) },
         },
         {
@@ -183,6 +209,7 @@ export const level1: Level = {
           highlight: () => ['sel.gain', 'sel.meter'],
           check: c => gainGood(c, VOCAL),
           holdMs: 3000,
+          steps: [{ id: 'gain', target: () => 'sel.gain' }],
           showMe: async (c, t) => { select(c, VOCAL); await t.animate(() => ch(c, VOCAL).gain, v => (ch(c, VOCAL).gain = v), GOOD_GAIN[VOCAL]!) },
         },
         {
@@ -213,14 +240,9 @@ export const level1: Level = {
           id: 'balance',
           msg: 'level1.objectives.balance',
           highlight: () => ALL.map(i => `ch${i + 1}.fader`),
-          check: c => {
-            const levels = ALL.map(i => postFaderDb(c, i))
-            const loudest = Math.max(...levels)
-            const out = c.signal.outputPeakDb()
-            return c.signal.warm() && levels[VOCAL]! >= loudest - 3 && out >= -24 && !c.signal.outputClipped()
-              && ALL.every(i => !c.signal.inputClipped(i))
-          },
+          check: c => c.signal.warm() && vocalOnTop(c) && c.signal.outputPeakDb() >= -24 && nothingClips(c),
           holdMs: 5000,
+          steps: [{ id: 'vocal', done: vocalOnTop, target: () => 'ch1.fader' }, { id: 'red', done: nothingClips, target: () => 'main.fader' }],
           showMe: async (c, t) => { await t.animate(() => ch(c, VOCAL).fader, v => (ch(c, VOCAL).fader = v), 0) },
         },
       ],
@@ -234,6 +256,7 @@ export const level1: Level = {
         {
           id: 'fault-guitar',
           msg: 'level1.objectives.fault-guitar',
+          steps: [{ id: 'find' }],
           highlight: c => (c.state.selected === GUITAR ? ['sel.mainLR'] : ['ch2.select']),
           setup: s => { s.channels[GUITAR]!.mainLR = false },
           check: c => channelReady(c, GUITAR) && mainOpen(c),
@@ -243,6 +266,7 @@ export const level1: Level = {
         {
           id: 'fault-bass',
           msg: 'level1.objectives.fault-bass',
+          steps: [{ id: 'find' }],
           highlight: c => (c.state.selected === BASS ? ['sel.gain', 'sel.meter'] : ['ch3.select', 'ch3.meter']),
           setup: s => { s.channels[BASS]!.gain = GOOD_GAIN[BASS]! + 18 },
           check: c => gainGood(c, BASS),
@@ -252,6 +276,7 @@ export const level1: Level = {
         {
           id: 'fault-main',
           msg: 'level1.objectives.fault-main',
+          steps: [{ id: 'find' }],
           highlight: () => ['main.fader'],
           setup: (s, p) => { s.main.fader = p.fader.min },
           check: c => faderNear(c.state.main.fader, -15, 3) && mainOpen(c) && c.signal.outputPresent(),

@@ -28,6 +28,13 @@ describe('level 1', () => {
     for (const o of level1.stages.flatMap(s => s.objectives)) expect(o.msg).toBeTruthy()
   })
 
+  it('gives every objective except quizzes numbered steps', () => {
+    for (const o of level1.stages.flatMap(s => s.objectives)) {
+      if (o.quiz) expect(o.steps, o.id).toBeUndefined()
+      else expect(o.steps?.length, o.id).toBeGreaterThan(0)
+    }
+  })
+
   it('stage 1 starts silent: faders down, nothing sent, gain preset good', () => {
     const ctx = setup([-12, -12, -12, -12])
     new StageRunner(level1.stages[0]!, 0).start(ctx.state, profile)

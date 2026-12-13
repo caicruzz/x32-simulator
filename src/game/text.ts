@@ -22,6 +22,7 @@ export function objectiveText(t: T, o: Objective) {
   const k = (f: string) => t(`${o.msg}.${f}`, p)
   return {
     title: k('title'), why: k('why'), learned: k('learned'), hint: k('hint'),
+    steps: (o.steps ?? []).map(s => ({ id: s.id, text: k(`steps.${s.id}`) })),
     quiz: o.quiz && {
       question: k('question'),
       explain: k('explain'),
@@ -29,6 +30,12 @@ export function objectiveText(t: T, o: Objective) {
     },
   }
 }
+
+/** Splits step text into plain runs and printed console labels (written `[[LABEL]]`). */
+export const stepParts = (text: string) =>
+  text.split(/\[\[(.+?)\]\]/).map((t, i) => ({ text: t, label: i % 2 === 1 })).filter(p => p.text)
+/** Step text without label markup, e.g. for screen readers or a callout. */
+export const plainStep = (text: string) => text.replace(/\[\[(.+?)\]\]/g, '$1')
 
 export const stageText = (t: T, s: Stage) => ({ title: t(`${s.msg}.title`), intro: t(`${s.msg}.intro`) })
 

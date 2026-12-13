@@ -23,6 +23,18 @@ export interface Quiz { options: string[]; answer: string }
 /** Values for an objective repeated per channel: its number and source (stem) id. */
 export interface ChannelVars { n: number; source: string }
 
+/**
+ * One action within an objective. Its text is `steps.<id>` in the objective's messages, with printed
+ * console labels in double brackets, e.g. `Press [[SELECT]] on channel 1`.
+ */
+export interface Step {
+  id: string
+  /** Whether this action is done now. Without it, the step counts as done only when the objective is. */
+  done?: (ctx: ObjectiveContext) => boolean
+  /** Control id the on-console callout points at. Defaults to the objective's first highlighted control. */
+  target?: (ctx: ObjectiveContext) => string | undefined
+}
+
 export interface Objective {
   id: string
   /**
@@ -41,6 +53,8 @@ export interface Objective {
   setup?: (state: ConsoleState, profile: ConsoleProfile) => void
   showMe?: (ctx: ObjectiveContext, tools: ShowMeTools) => Promise<void> | void
   quiz?: Quiz
+  /** The actions the learner takes, in order, shown as a numbered list. Quizzes have none. */
+  steps?: Step[]
 }
 
 export interface Stage {
@@ -52,6 +66,8 @@ export interface Stage {
   objectives: Objective[]
   /** Delay before hints appear by themselves. */
   hintDelayMs?: number
+  /** How long the hint must have been showing before "Show me" appears. */
+  showMeDelayMs?: number
 }
 
 export interface Level {
