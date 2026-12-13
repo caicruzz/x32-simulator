@@ -6,6 +6,8 @@ export type RunnerEvent =
 
 export const DEFAULT_HINT_DELAY_MS = 20000
 export const DEFAULT_HOLD_MS = 1000
+/** How long the hint must have been showing before "Show me" is offered, so learners try first. */
+export const DEFAULT_SHOW_ME_DELAY_MS = 30000
 
 /**
  * Walks one stage's objectives in order. Pure and clock-driven: call tick() every
@@ -16,7 +18,8 @@ export class StageRunner {
   done = false
   private holdStart: number | undefined
   private startedAt: number
-  private hintRequested = false
+  /** When the learner pressed Hint for the current objective, if they did. */
+  private hintRequestedAt: number | undefined
 
   constructor(public stage: Stage, now: number) { this.startedAt = now }
 
@@ -35,10 +38,15 @@ export class StageRunner {
     return Math.min(1, (now - this.holdStart) / (o.holdMs ?? DEFAULT_HOLD_MS))
   }
 
-  hintVisible(now: number) {
-    return this.hintRequested || now - this.startedAt >= (this.stage.hintDelayMs ?? DEFAULT_HINT_DELAY_MS)
+  /** When the hint for the current objective appears: on request, or by itself after the stage's delay. */
+  private hintAt() {
+    const auto = this.startedAt + (this.stage.hintDelayMs ?? DEFAULT_HINT_DELAY_MS)
+    return this.hintRequestedAt === undefined ? auto : Math.min(auto, this.hintRequestedAt)
   }
-  requestHint() { this.hintRequested = true }
+  hintVisible(now: number) { return now >= this.hintAt() }
+  requestHint(now: number) { if (!this.hintVisible(now)) this.hintRequestedAt = now }
+  /** "Show me" is offered only once the hint has been up for a while, so learners try the hint first. */
+  showMeAvailable(now: number) { return now - this.hintAt() >= (this.stage.showMeDelayMs ?? DEFAULT_SHOW_ME_DELAY_MS) }
 
   tick(now: number, ctx: ObjectiveContext): RunnerEvent[] {
     const o = this.current
@@ -50,7 +58,7 @@ export class StageRunner {
     this.index++
     this.holdStart = undefined
     this.startedAt = now
-    this.hintRequested = false
+    this.hintRequestedAt = undefined
     if (this.index >= this.stage.objectives.length) { this.done = true; events.push({ type: 'stage-complete' }) }
     else this.current?.setup?.(ctx.state, ctx.profile)
     return events

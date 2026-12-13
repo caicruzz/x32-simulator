@@ -5,6 +5,8 @@ const URL=process.env.APP_URL||'http://localhost:5173';
  const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),headless:true,args:['--no-sandbox','--autoplay-policy=no-user-gesture-required']});
  try{
  const page=await browser.newPage({locale:'en-US'});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ // A controllable clock (it runs in real time otherwise) lets the test skip the Show me wait.
+ await page.clock.install();
  const peak=name=>page.locator(`[role=meter][aria-label="${name}"]`).evaluate(m=>Number(m.dataset.peak||0));
  const out=async()=>[await peak('Main left level'),await peak('Main right level')];
  const live=['Vocal','Guitar','Bass','Drums','Piano'];
@@ -46,7 +48,12 @@ const URL=process.env.APP_URL||'http://localhost:5173';
  await page.locator('.coach').getByRole('button',{name:'Hint'}).click();if(!await page.locator('[data-control-id="ch1.fader"].cc-highlighted').count())throw Error('Hint should highlight the vocal fader');
  await setFader('Vocal fader','End');await setFader('Vocal fader','ArrowDown',10);await waitObjective('Send the Vocal');
  await page.getByRole('switch',{name:'Select Vocal'}).click();await page.getByRole('switch',{name:'MAIN LR BUS'}).click();await waitObjective('Raise the MAIN fader');
- await page.locator('.coach').getByRole('button',{name:'Show me'}).click();
+ const showMe=page.locator('.coach').getByRole('button',{name:'Show me'});
+ if(await showMe.count())throw Error('Show me should stay hidden until the hint has been up a while');
+ await page.locator('.coach').getByRole('button',{name:'Hint'}).click();await page.waitForTimeout(300);
+ if(await showMe.count())throw Error('Show me should not appear right after the hint');
+ await page.clock.fastForward(31000);await showMe.waitFor({timeout:3000});console.log('Show me appears only after the hint has been up 30 s');
+ await showMe.click();
  await page.getByText('STAGE 1 COMPLETE').waitFor({timeout:8000});if(!await until(sounding))throw Error('Stage 1 should end with sound');
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('first-mix:progress')||'{}'));if(!saved.levels?.['level-1']?.completedStages?.includes('singer'))throw Error('Progress not saved');
  console.log('Level 1 stage 1 completes and saves progress');

@@ -52,6 +52,8 @@ export interface Stage {
   objectives: Objective[]
   /** Delay before hints appear by themselves. */
   hintDelayMs?: number
+  /** How long the hint must have been showing before "Show me" appears. */
+  showMeDelayMs?: number
 }
 
 export interface Level {

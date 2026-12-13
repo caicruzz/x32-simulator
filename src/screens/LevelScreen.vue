@@ -41,7 +41,7 @@ if (firstOpen < 0) save(resetLevel(latest, props.level.id))
 const stageIndex = ref(firstOpen < 0 ? 0 : firstOpen)
 const stage = computed(() => props.level.stages[stageIndex.value]!)
 const runner = shallowRef<StageRunner>()
-const view = reactive({ index: 0, hint: false, hold: 0, learned: undefined as Objective | undefined, wrong: '', stageDone: false, showingMe: false })
+const view = reactive({ index: 0, hint: false, hold: 0, learned: undefined as Objective | undefined, wrong: '', stageDone: false, showingMe: false, showMeReady: false })
 const snapshot = reactive<SignalSnapshot>({ playing: false, inputDb: [], inputClip: [], outputDb: -Infinity })
 const levelDone = computed(() => props.level.stages.every(s => done.value.includes(s.id)))
 const isLast = computed(() => stageIndex.value === props.level.stages.length - 1)
@@ -58,7 +58,7 @@ function startStage(i: number) {
   runner.value = r
   monitor.reset()
   for (const k of Object.keys(answers)) delete answers[k]
-  Object.assign(view, { index: 0, hint: false, hold: 0, learned: undefined, wrong: '', stageDone: false, showingMe: false })
+  Object.assign(view, { index: 0, hint: false, hold: 0, learned: undefined, wrong: '', stageDone: false, showingMe: false, showMeReady: false })
 }
 
 const objective = computed(() => { void view.index; return view.stageDone ? undefined : runner.value?.current })
@@ -84,6 +84,7 @@ function frame(now: number) {
   }
   view.index = r.index
   view.hint = r.hintVisible(now)
+  view.showMeReady = r.showMeAvailable(now)
   view.hold = r.holdProgress(now)
   if (now - lastSnapshot > 100) {
     lastSnapshot = now
@@ -108,12 +109,14 @@ onBeforeUnmount(() => { cancelAnimationFrame(raf); observer?.disconnect() })
 
 // ---- Coach actions --------------------------------------------------------
 async function requestHint() {
-  runner.value?.requestHint(); view.hint = true
+  runner.value?.requestHint(performance.now()); view.hint = true
   await nextTick()
   document.querySelector('.x32-surface .cc-highlighted, .x32-surface .x32-ladder-highlighted')
     ?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' })
 }
 
+/** Show-me plays at this fraction of the authored speed so learners can follow each move. */
+const SHOW_ME_PACE = 0.5
 const reduceMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 class ShowMeCancelled extends Error {}
 /**
@@ -123,9 +126,10 @@ class ShowMeCancelled extends Error {}
 function showMeTools(run: number): ShowMeTools {
   const live = () => run === showMeRun
   return {
-    wait: ms => new Promise((resolve, reject) => setTimeout(() => (live() ? resolve() : reject(new ShowMeCancelled())), ms)),
-    animate: (get, set, target, ms = 900) => new Promise((resolve, reject) => {
+    wait: ms => new Promise((resolve, reject) => setTimeout(() => (live() ? resolve() : reject(new ShowMeCancelled())), ms / SHOW_ME_PACE)),
+    animate: (get, set, target, authoredMs = 900) => new Promise((resolve, reject) => {
       if (!live()) { reject(new ShowMeCancelled()); return }
+      const ms = authoredMs / SHOW_ME_PACE
       const from = get(), t0 = performance.now()
       if (reduceMotion || from === target) { set(target); resolve(); return }
       const step = (t: number) => {
@@ -140,10 +144,9 @@ function showMeTools(run: number): ShowMeTools {
 }
 async function showMe() {
   const o = objective.value
-  if (!o?.showMe || view.showingMe) return
+  if (!o?.showMe || view.showingMe || !view.showMeReady) return
   const run = showMeRun
   view.showingMe = true
-  runner.value?.requestHint(); view.hint = true
   try { await o.showMe(ctx, showMeTools(run)) }
   catch (e) { if (!(e instanceof ShowMeCancelled)) throw e }
   finally { if (run === showMeRun) view.showingMe = false }
@@ -192,7 +195,7 @@ function answer(id: string) {
           </div>
         </section>
         <CoachPanel v-else :stage="stage" :objective="objective" :index="view.index" :playing="audio.playing.value" :busy="audio.busy.value"
-                    :hint-visible="view.hint" :hold="view.hold" :learned="view.learned" :wrong-answer="view.wrong" :showing-me="view.showingMe"
+                    :hint-visible="view.hint" :hold="view.hold" :learned="view.learned" :wrong-answer="view.wrong" :showing-me="view.showingMe" :show-me-ready="view.showMeReady"
                     @start="audio.start" @hint="requestHint" @show-me="showMe" @answer="answer" />
         <p v-if="audio.error.value" role="alert">{{ t(audio.error.value) }}</p>
       </div>
@@ -215,7 +218,7 @@ function answer(id: string) {
         <button v-if="objective.quiz" class="small" @click="coachEl?.scrollIntoView({ behavior: 'smooth' })">{{ t('coach.answer') }}</button>
         <template v-else>
           <button class="secondary small" :disabled="view.hint" @click="requestHint">{{ t('coach.hint') }}</button>
-          <button v-if="objective.showMe" class="secondary small" :disabled="view.showingMe || !audio.playing.value" @click="showMe">{{ t('coach.showMe') }}</button>
+          <button v-if="objective.showMe && (view.showMeReady || view.showingMe)" class="secondary small" :disabled="view.showingMe || !audio.playing.value" @click="showMe">{{ t('coach.showMe') }}</button>
         </template>
       </span>
       <span class="coach-hold objective-bar-hold" :style="{ '--hold': view.hold }" aria-hidden="true"><span /></span>

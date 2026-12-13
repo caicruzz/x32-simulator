@@ -16,6 +16,8 @@ const props = defineProps<{
   learned?: Objective
   wrongAnswer: string
   showingMe: boolean
+  /** "Show me" stays hidden until the learner has had the hint for a while. */
+  showMeReady: boolean
 }>()
 const emit = defineEmits<{ start: []; hint: []; showMe: []; answer: [string] }>()
 const { t, objectiveText, stageText } = useGameText()
@@ -44,7 +46,7 @@ const learnedText = computed(() => props.learned && objectiveText(props.learned)
       <p v-if="hintVisible && !objective.quiz" class="coach-hint" role="note"><b>{{ t('coach.hintLabel') }}</b> {{ text.hint }}</p>
       <div class="coach-actions" v-if="!objective.quiz">
         <button class="secondary" :disabled="hintVisible" @click="emit('hint')">{{ t('coach.hint') }}</button>
-        <button v-if="objective.showMe" class="secondary" :disabled="showingMe || !playing" @click="emit('showMe')">{{ showingMe ? t('coach.watching') : t('coach.showMe') }}</button>
+        <button v-if="objective.showMe && (showMeReady || showingMe)" class="secondary" :disabled="showingMe || !playing" @click="emit('showMe')">{{ showingMe ? t('coach.watching') : t('coach.showMe') }}</button>
       </div>
     </article>
   </section>

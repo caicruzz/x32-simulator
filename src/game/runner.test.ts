@@ -46,8 +46,31 @@ describe('StageRunner', () => {
     const r = new StageRunner(stage, 0)
     expect(r.hintVisible(500)).toBe(false)
     expect(r.hintVisible(1000)).toBe(true)
-    const r2 = new StageRunner(stage, 0); r2.requestHint()
+    const r2 = new StageRunner(stage, 0); r2.requestHint(1)
     expect(r2.hintVisible(1)).toBe(true)
+  })
+
+  it('offers Show me only after the hint has been up for showMeDelayMs', () => {
+    const stage: Stage = { id: 's', msg: '', init: () => {}, hintDelayMs: 1000, showMeDelayMs: 500,
+      objectives: [obj('a', () => true, { holdMs: 0 }), obj('b', () => false)] }
+    // Asked for the hint early: Show me follows the request.
+    const r = new StageRunner(stage, 0)
+    expect(r.showMeAvailable(100)).toBe(false)
+    r.requestHint(100)
+    expect(r.showMeAvailable(599)).toBe(false)
+    expect(r.showMeAvailable(600)).toBe(true)
+    // Never asked: Show me follows the hint that appeared by itself.
+    const r2 = new StageRunner(stage, 0)
+    expect(r2.showMeAvailable(1499)).toBe(false)
+    expect(r2.showMeAvailable(1500)).toBe(true)
+    // Asking again once the hint is up doesn't push Show me back.
+    r2.requestHint(1400)
+    expect(r2.showMeAvailable(1500)).toBe(true)
+    // The gate resets with each objective.
+    r2.tick(2000, ctx())
+    expect(r2.current?.id).toBe('b')
+    expect(r2.showMeAvailable(2100)).toBe(false)
+    expect(r2.showMeAvailable(3500)).toBe(true)
   })
 })
 
