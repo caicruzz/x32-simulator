@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { ConsoleButton, ConsoleKnob } from 'audio-mixer-controls'
 import LedLadder from './LedLadder.vue'
+import { useI18n } from 'vue-i18n'
 import { useHighlight } from './highlight'
 import type { ConsoleProfile } from './profile'
 import { selectedChannel, type ConsoleState } from './state'
@@ -12,21 +13,22 @@ const gainText = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v
 const selectedLevel = () => (typeof props.state.selected === 'number' ? props.level(props.state.selected) : 0)
 const noop = () => {}
 const lit = useHighlight()
+const { t } = useI18n()
 </script>
 
 <template>
   <div class="x32-channel-section">
-    <section class="x32-panel x32-preamp" aria-label="Config and preamp">
+    <section class="x32-panel x32-preamp" :aria-label="t('console.preamp')">
       <h3>CONFIG / PREAMP</h3>
       <div class="x32-preamp-body">
         <figure>
-          <ConsoleKnob :model-value="channel?.gain ?? profile.gain.min" label="Gain" control-id="sel.gain" :highlighted="lit('sel.gain')" :size="88"
+          <ConsoleKnob :model-value="channel?.gain ?? profile.gain.min" :label="t('console.gain')" control-id="sel.gain" :highlighted="lit('sel.gain')" :size="88"
                        :min="profile.gain.min" :max="profile.gain.max" :default-value="profile.gain.defaultValue" :step="0.5" :resolution="0.5"
                        :format="gainText" :disabled="!channel" @update:model-value="v => channel && (channel.gain = v)" />
           <figcaption>GAIN</figcaption>
         </figure>
         <figure class="x32-preamp-meter">
-          <LedLadder :source="selectedLevel" label="Selected channel input level" control-id="sel.meter" :width="12"
+          <LedLadder :source="selectedLevel" :label="t('console.selectedMeter')" control-id="sel.meter" :width="12"
                      :segments="profile.preampMeter.segments" :labels="profile.preampMeter.labels" label-side="left" />
           <figcaption>LEVEL / dB</figcaption>
         </figure>
@@ -37,7 +39,7 @@ const lit = useHighlight()
         <ConsoleButton :model-value="false" printed label="LOW CUT" disabled @update:model-value="noop" />
       </div>
     </section>
-    <section class="x32-panel x32-bus-mixes" aria-label="Bus mixes">
+    <section class="x32-panel x32-bus-mixes" :aria-label="t('console.busMixes')">
       <h3>BUS MIXES</h3>
       <div class="x32-bus-spacer" />
       <ConsoleButton :model-value="!!channel?.mainLR" printed label="MAIN LR BUS" color="#ffd23a" control-id="sel.mainLR" :highlighted="lit('sel.mainLR')"

@@ -10,12 +10,12 @@ const ctx = (): ObjectiveContext => ({
   profile: x32Compact, signal: new SignalMonitor(), playing: true, answers: {},
 })
 const obj = (id: string, check: (c: ObjectiveContext) => boolean, extra = {}) =>
-  ({ id, title: id, why: '', learned: '', hint: '', highlight: () => [], check, ...extra })
+  ({ id, msg: id, highlight: () => [], check, ...extra })
 
 describe('StageRunner', () => {
   it('requires the check to hold for holdMs before completing', () => {
     let ok = false
-    const stage: Stage = { id: 's', title: '', intro: '', init: () => {}, objectives: [obj('a', () => ok, { holdMs: 1000 })] }
+    const stage: Stage = { id: 's', msg: '', init: () => {}, objectives: [obj('a', () => ok, { holdMs: 1000 })] }
     const r = new StageRunner(stage, 0), c = ctx()
     expect(r.tick(0, c)).toEqual([])
     ok = true
@@ -30,7 +30,7 @@ describe('StageRunner', () => {
 
   it('runs objectives in order and calls setup on the next one', () => {
     const c = ctx()
-    const stage: Stage = { id: 's', title: '', intro: '', init: () => {}, objectives: [
+    const stage: Stage = { id: 's', msg: '', init: () => {}, objectives: [
       obj('a', () => true, { holdMs: 0 }),
       obj('b', x => x.state.main.mute, { holdMs: 0, setup: (s: ObjectiveContext['state']) => { s.main.mute = true } }),
     ] }
@@ -42,12 +42,35 @@ describe('StageRunner', () => {
   })
 
   it('shows hints after the delay or on request, and resets per objective', () => {
-    const stage: Stage = { id: 's', title: '', intro: '', init: () => {}, hintDelayMs: 1000, objectives: [obj('a', () => false), obj('b', () => false)] }
+    const stage: Stage = { id: 's', msg: '', init: () => {}, hintDelayMs: 1000, objectives: [obj('a', () => false), obj('b', () => false)] }
     const r = new StageRunner(stage, 0)
     expect(r.hintVisible(500)).toBe(false)
     expect(r.hintVisible(1000)).toBe(true)
-    const r2 = new StageRunner(stage, 0); r2.requestHint()
+    const r2 = new StageRunner(stage, 0); r2.requestHint(1)
     expect(r2.hintVisible(1)).toBe(true)
+  })
+
+  it('offers Show me only after the hint has been up for showMeDelayMs', () => {
+    const stage: Stage = { id: 's', msg: '', init: () => {}, hintDelayMs: 1000, showMeDelayMs: 500,
+      objectives: [obj('a', () => true, { holdMs: 0 }), obj('b', () => false)] }
+    // Asked for the hint early: Show me follows the request.
+    const r = new StageRunner(stage, 0)
+    expect(r.showMeAvailable(100)).toBe(false)
+    r.requestHint(100)
+    expect(r.showMeAvailable(599)).toBe(false)
+    expect(r.showMeAvailable(600)).toBe(true)
+    // Never asked: Show me follows the hint that appeared by itself.
+    const r2 = new StageRunner(stage, 0)
+    expect(r2.showMeAvailable(1499)).toBe(false)
+    expect(r2.showMeAvailable(1500)).toBe(true)
+    // Asking again once the hint is up doesn't push Show me back.
+    r2.requestHint(1400)
+    expect(r2.showMeAvailable(1500)).toBe(true)
+    // The gate resets with each objective.
+    r2.tick(2000, ctx())
+    expect(r2.current?.id).toBe('b')
+    expect(r2.showMeAvailable(2100)).toBe(false)
+    expect(r2.showMeAvailable(3500)).toBe(true)
   })
 })
 

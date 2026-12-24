@@ -2,45 +2,48 @@
 import { computed } from 'vue'
 import { level1 } from '../game/level1'
 import { completedStages, type Progress } from '../game/progress'
+import { useGameText } from '../game/text'
 import WelcomeCard from './WelcomeCard.vue'
 
 const props = defineProps<{ progress: Progress }>()
 const emit = defineEmits<{ welcomed: [] }>()
 const done = computed(() => completedStages(props.progress, level1.id).length)
 const total = level1.stages.length
+const { t, levelText } = useGameText()
+const text = computed(() => levelText(level1))
 </script>
 
 <template>
   <main class="home">
     <section class="intro">
       <div>
-        <small>LEARN LIVE SOUND ON A REAL-LOOKING CONSOLE</small>
-        <h1>From the stage.<br><em>To the room.</em></h1>
-        <p>Short, hands-on levels with a real band playing through a digital console.<br>No experience needed.</p>
+        <small>{{ t('home.kicker') }}</small>
+        <h1>{{ t('home.title1') }}<br><em>{{ t('home.title2') }}</em></h1>
+        <p>{{ t('home.lead1') }}<br>{{ t('home.lead2') }}</p>
       </div>
-      <aside><small>LEVEL 1 SIGNAL PATH</small><p>Source → Gain → Channel fader<br>→ Main LR bus → Main fader → FOH</p></aside>
+      <aside><small>{{ t('signalPath.label') }}</small><p>{{ t('signalPath.steps') }}<br>{{ t('signalPath.steps2') }}</p></aside>
     </section>
     <WelcomeCard v-if="!progress.welcomed" @done="emit('welcomed')" />
     <div class="level-cards">
       <a class="level-card" href="#/level/1">
-        <small>LEVEL 1 · {{ done }}/{{ total }} STAGES</small>
-        <h2>{{ level1.title }}</h2>
-        <p>{{ level1.summary }}</p>
-        <div class="level-progress" role="progressbar" :aria-valuenow="done" :aria-valuemax="total" aria-label="Level 1 progress">
+        <small>{{ t('home.levelCard', { n: level1.number, done, total }) }}</small>
+        <h2>{{ text.title }}</h2>
+        <p>{{ text.summary }}</p>
+        <div class="level-progress" role="progressbar" :aria-valuenow="done" :aria-valuemax="total" :aria-label="t('home.levelProgress', { n: level1.number })">
           <span v-for="s in level1.stages" :key="s.id" :class="{ done: progress.levels[level1.id]?.completedStages.includes(s.id) }" />
         </div>
-        <span class="level-cta">{{ done === 0 ? 'Start level 1 →' : done === total ? 'Play again →' : 'Continue →' }}</span>
+        <span class="level-cta">{{ done === 0 ? t('home.start', { n: level1.number }) : done === total ? t('home.again') : t('home.continue') }}</span>
       </a>
       <div class="level-card level-card-locked" aria-disabled="true">
-        <small>LEVEL 2 · COMING LATER</small>
-        <h2>Place it and quiet it</h2>
-        <p>Panning and mutes: put each instrument in its place and silence what shouldn’t be heard.</p>
+        <small>{{ t('home.level2Kicker') }}</small>
+        <h2>{{ t('home.level2Title') }}</h2>
+        <p>{{ t('home.level2Summary') }}</p>
       </div>
       <a class="level-card level-card-free" href="#/free-play">
-        <small>FREE PLAY</small>
-        <h2>Just mix</h2>
-        <p>The full console with every channel live. No objectives, no hints.</p>
-        <span class="level-cta">Open free play →</span>
+        <small>{{ t('home.freeKicker') }}</small>
+        <h2>{{ t('home.freeTitle') }}</h2>
+        <p>{{ t('home.freeSummary') }}</p>
+        <span class="level-cta">{{ t('home.freeCta') }}</span>
       </a>
     </div>
   </main>

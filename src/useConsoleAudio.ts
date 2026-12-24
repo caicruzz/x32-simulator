@@ -8,7 +8,10 @@ import type { ChannelSource, ConsoleState } from './console/state'
  * control in sync with the audio graph and exposes meter sources. Shared by free play
  * and the levels. Audio can only start from a user gesture, so call start() from a click.
  */
-export function useConsoleAudio(state: ConsoleState, profile: ConsoleProfile, sources: ChannelSource[], { loop = true } = {}) {
+export function useConsoleAudio(state: ConsoleState, profile: ConsoleProfile, sources: ChannelSource[],
+  { loop = true, loopRegion }: { loop?: boolean; /** Loop only this part of the song, [start, end] seconds. */ loopRegion?: readonly [number, number] } = {},
+) {
+  /** `error` holds a message key, so the screen shows it in the current language. */
   const playing = ref(false), busy = ref(false), error = ref('')
   let mixer: Mixer | undefined
 
@@ -34,17 +37,17 @@ export function useConsoleAudio(state: ConsoleState, profile: ConsoleProfile, so
         mixer = new Mixer(sources.length, { sourceTrimDb: profile.sourceTrimDb, faderFloorDb: profile.fader.min })
         await mixer.context.resume()
         await Promise.all(sources.map(async ({ stem }, i) => {
-          const response = await fetch(`${import.meta.env.BASE_URL}audio/${stem}.wav`)
+          const response = await fetch(`${import.meta.env.BASE_URL}audio/${stem}.mp3`)
           if (!response.ok) throw Error('Audio download failed')
           mixer!.channels[i]!.buffer = await mixer!.context.decodeAudioData(await response.arrayBuffer())
         }))
         sync()
       }
-      await mixer.start(() => { playing.value = false }, { loop })
+      await mixer.start(() => { playing.value = false }, { loop, loopRegion, offset: loopRegion?.[0] ?? 0 })
       playing.value = true
     } catch {
       mixer?.dispose(); mixer = undefined
-      error.value = 'Audio could not start. Please try again.'
+      error.value = 'audio.error'
     } finally { busy.value = false }
   }
   function stop() { mixer?.stop(); playing.value = false }

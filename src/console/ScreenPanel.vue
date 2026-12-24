@@ -4,18 +4,20 @@ import LedLadder from './LedLadder.vue'
 import type { ConsoleProfile } from './profile'
 import { selectedChannel, type ConsoleState } from './state'
 import { formatDb } from 'audio-mixer-controls'
+import { useGameText } from '../game/text'
 
 const props = defineProps<{ state: ConsoleState; profile: ConsoleProfile; output: (side: number) => number }>()
 const channel = computed(() => selectedChannel(props.state))
 const db = computed(() => formatDb(props.profile.fader.min))
+const { t, channelName } = useGameText()
 const gain = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(1)} dB`
 </script>
 
 <template>
   <div class="x32-screen-area">
-    <div class="x32-screen" role="status" aria-live="polite" aria-label="Console screen">
+    <div class="x32-screen" role="status" aria-live="polite" :aria-label="t('console.screen')">
       <div class="x32-screen-head">
-        <span class="x32-screen-ch" :style="{ background: channel?.color ?? '#e9eaec' }">{{ channel ? `CH${channel.number}` : 'MAIN' }}<b>{{ channel?.name ?? 'LR' }}</b></span>
+        <span class="x32-screen-ch" :style="{ background: channel?.color ?? '#e9eaec' }">{{ channel ? `CH${channel.number}` : 'MAIN' }}<b>{{ channel ? channelName(channel) : 'LR' }}</b></span>
         <span class="x32-screen-tab">HOME</span>
       </div>
       <dl v-if="channel" class="x32-screen-body">
@@ -29,9 +31,9 @@ const gain = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(1)} dB`
         <div><dt>MUTE</dt><dd :class="{ on: state.main.mute }">{{ state.main.mute ? 'MUTED' : 'OFF' }}</dd></div>
       </dl>
     </div>
-    <div class="x32-meter-bridge" aria-label="Main LR meters">
-      <LedLadder :source="() => output(0)" label="Main left level" control-id="main.meterL" :segments="profile.mainMeter.segments" :labels="profile.mainMeter.labels" label-side="right" :width="10" />
-      <LedLadder :source="() => output(1)" label="Main right level" control-id="main.meterR" :segments="profile.mainMeter.segments" :width="10" />
+    <div class="x32-meter-bridge" :aria-label="t('console.mainMeters')">
+      <LedLadder :source="() => output(0)" :label="t('console.mainLeft')" control-id="main.meterL" :segments="profile.mainMeter.segments" :labels="profile.mainMeter.labels" label-side="right" :width="10" />
+      <LedLadder :source="() => output(1)" :label="t('console.mainRight')" control-id="main.meterR" :segments="profile.mainMeter.segments" :width="10" />
       <div class="x32-bridge-foot" aria-hidden="true"><span>L</span><span>R</span></div>
     </div>
   </div>

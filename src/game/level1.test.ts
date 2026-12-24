@@ -3,25 +3,36 @@ import { x32Compact as profile } from '../console/profile'
 import { createConsoleState } from '../console/state'
 import { flowSteps } from './flow'
 import { gainGood, level1, LEVEL1_SOURCES, postFaderDb } from './level1'
-import { completeStage, completedStages, loadProgress, PROGRESS_KEY, saveProgress } from './progress'
+import { completeStage, completedStages, loadProgress, PROGRESS_KEY, resetLevel, restartStage, saveProgress } from './progress'
 import { StageRunner } from './runner'
 import { SignalMonitor } from './signal'
 import type { ObjectiveContext } from './types'
+import { i18n } from '../i18n'
+
+const t = (key: string) => i18n.global.t(key)
 
 const amp = (db: number) => 10 ** (db / 20)
 function setup(inputsDb: number[], outputDb = -20) {
   const state = createConsoleState(profile, LEVEL1_SOURCES)
   const signal = new SignalMonitor()
-  for (let t = 0; t <= 1500; t += 50) signal.push(t, inputsDb.map(amp), [amp(outputDb), amp(outputDb)])
+  const gains = state.channels.map(c => c.gain)
+  for (let t = 0; t <= 1500; t += 50) signal.push(t, inputsDb.map(amp), [amp(outputDb), amp(outputDb)], gains)
   const ctx: ObjectiveContext = { state, profile, signal, playing: true, answers: {} }
   return ctx
 }
 
 describe('level 1', () => {
-  it('has unique objective ids and a hint, why and highlight for each', () => {
+  it('has unique objective ids and a message key for each', () => {
     const ids = level1.stages.flatMap(s => s.objectives.map(o => o.id))
     expect(new Set(ids).size).toBe(ids.length)
-    for (const o of level1.stages.flatMap(s => s.objectives)) expect(o.hint && o.why && o.learned).toBeTruthy()
+    for (const o of level1.stages.flatMap(s => s.objectives)) expect(o.msg).toBeTruthy()
+  })
+
+  it('gives every objective except quizzes numbered steps', () => {
+    for (const o of level1.stages.flatMap(s => s.objectives)) {
+      if (o.quiz) expect(o.steps, o.id).toBeUndefined()
+      else expect(o.steps?.length, o.id).toBeGreaterThan(0)
+    }
   })
 
   it('stage 1 starts silent: faders down, nothing sent, gain preset good', () => {
@@ -37,6 +48,31 @@ describe('level 1', () => {
     expect(gainGood(setup([-12]), 0)).toBe(true)
     expect(gainGood(setup([-30]), 0)).toBe(false)
     expect(gainGood(setup([0]), 0)).toBe(false)
+  })
+
+  it('judges gain on the loudest recent passage, so a quiet section does not fail it', () => {
+    const ctx = setup([-12])
+    const gains = ctx.state.channels.map(c => c.gain)
+    for (let t = 1550; t <= 9000; t += 50) ctx.signal.push(t, [amp(-35)], [amp(-20), amp(-20)], gains)
+    expect(ctx.signal.inputPeakDb(0)).toBeCloseTo(-35)
+    expect(gainGood(ctx, 0)).toBe(true)
+  })
+
+  it('ignores peaks while the audio is still catching up with a gain change', () => {
+    const ctx = setup([-12])
+    const gains = ctx.state.channels.map(c => c.gain)
+    gains[0]! -= 20
+    // The meter still reads the old level for a moment after the knob moved.
+    ctx.signal.push(1550, [amp(-12)], [amp(-20), amp(-20)], gains)
+    ctx.state.channels[0]!.gain -= 20
+    expect(ctx.signal.inputLevelDb(0, ctx.state.channels[0]!.gain)).toBeCloseTo(-32)
+  })
+
+  it('reflects a gain change at once, without waiting for the window to roll over', () => {
+    const ctx = setup([-12])
+    ctx.state.channels[0]!.gain -= 20
+    expect(ctx.signal.inputLevelDb(0, ctx.state.channels[0]!.gain)).toBeCloseTo(-32)
+    expect(gainGood(ctx, 0)).toBe(false)
   })
 
   it('post-fader level is silent unless the channel reaches the bus', () => {
@@ -74,12 +110,12 @@ describe('level 1', () => {
 describe('signal flow', () => {
   it('lights up to the first closed stage', () => {
     const state = createConsoleState(profile, LEVEL1_SOURCES, { fader: 0, mainLR: false, mainFader: -5 })
-    const steps = flowSteps(state, profile, { playing: true, inputDb: [-12], inputClip: [false], outputDb: -Infinity }, 0)
+    const steps = flowSteps(state, profile, { playing: true, inputDb: [-12], inputClip: [false], outputDb: -Infinity }, 0, t, 'Vocal')
     expect(steps.map(s => s.status)).toEqual(['flowing', 'flowing', 'flowing', 'blocked', 'waiting', 'waiting'])
   })
   it('warns on clipping', () => {
     const state = createConsoleState(profile, LEVEL1_SOURCES, { fader: 0, mainLR: true, mainFader: -5 })
-    const steps = flowSteps(state, profile, { playing: true, inputDb: [0], inputClip: [true], outputDb: -3 }, 0)
+    const steps = flowSteps(state, profile, { playing: true, inputDb: [0], inputClip: [true], outputDb: -3 }, 0, t, 'Vocal')
     expect(steps[1]).toMatchObject({ detail: 'Clipping!', warn: true, status: 'flowing' })
     expect(steps.at(-1)!.status).toBe('flowing')
   })
@@ -96,5 +132,15 @@ describe('progress', () => {
     expect(completedStages(loadProgress(storage), 'level-1')).toEqual(['singer'])
     store.set(PROGRESS_KEY, '{not json')
     expect(loadProgress(storage).levels).toEqual({})
+  })
+
+  it('replaying a stage unmarks it, and replaying a finished level clears it', () => {
+    let p = completeStage(completeStage(loadProgress(undefined), 'level-1', 'singer'), 'level-1', 'gain')
+    p = restartStage(p, 'level-1', 'singer')
+    expect(completedStages(p, 'level-1')).toEqual(['gain'])
+    expect(restartStage(p, 'level-1', 'singer')).toBe(p)
+    p = resetLevel({ ...p, welcomed: true }, 'level-1')
+    expect(completedStages(p, 'level-1')).toEqual([])
+    expect(p.welcomed).toBe(true)
   })
 })
