@@ -1,0 +1,28 @@
+# Publishes audio-mixer-controls to npm when a tag like audio-mixer-controls-v0.1.0 is pushed.
+# Uses npm trusted publishing (OIDC): no token is stored in the repo. One-time setup on
+# npmjs.com, after the first manual publish: package Settings > Trusted publishing >
+# GitHub Actions, repository caicruzz/x32-simulator, workflow publish-controls.yml.
+name: Publish audio-mixer-controls
+on:
+  push:
+    tags: ['audio-mixer-controls-v*']
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, registry-url: 'https://registry.npmjs.org' }
+      # Trusted publishing needs npm 11.5.1 or later.
+      - run: npm install -g npm@latest
+      - run: npm ci
+      - name: Tag matches package version
+        run: |
+          version=$(node -p "require('./packages/audio-mixer-controls/package.json').version")
+          test "audio-mixer-controls-v$version" = "$GITHUB_REF_NAME" || { echo "Tag $GITHUB_REF_NAME does not match version $version"; exit 1; }
+      - run: npm test
+      - run: npm run build:lib
+      - run: npm publish -w audio-mixer-controls --access public

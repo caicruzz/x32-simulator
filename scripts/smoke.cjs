@@ -68,6 +68,10 @@ const URL=process.env.APP_URL||'http://localhost:5173';
  await page.getByRole('button',{name:'English'}).click();
  const es=await browser.newPage({locale:'en-US'});await es.goto(URL+'/?lang=es#/');await es.getByText('Del escenario.').waitFor();await es.setViewportSize({width:390,height:844});
  if(await es.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth))throw Error('Spanish page overflow');await es.close();console.log('?lang=es link and Spanish mobile bounds passed');
- if(errors.length)throw Error(errors.join('\n'));await page.setViewportSize({width:390,height:844});if(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth))throw Error('Page overflow');console.log('Mobile page bounds passed');
+ if(errors.length)throw Error(errors.join('\n'));
+ // Docs page: live controls render and respond to the keyboard.
+ await page.goto(URL+'/controls/');const df=page.getByRole('slider',{name:'Linear fader',exact:true});await df.focus();await df.press('Home');
+ if(await df.getAttribute('aria-valuenow')!=='-60')throw Error('Docs fader not interactive');console.log('Docs page controls work');
+ await page.setViewportSize({width:390,height:844});for(const h of ['/#/','/#/level/1','/#/free-play','/controls/']){await page.goto(URL+h);await page.waitForTimeout(300);if(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth))throw Error('Page overflow on '+h)}console.log('Mobile page bounds passed');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});
