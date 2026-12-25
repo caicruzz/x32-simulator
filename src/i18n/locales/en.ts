@@ -33,6 +33,12 @@ const en = {
     freeSummary: 'The full console with every channel live. No objectives, no hints.',
     freeCta: 'Open free play →',
   },
+  about: {
+    title: 'About this project',
+    bio: 'Hi, I’m Cai Cruz: a software engineer, a pastor, a servant of God and a believer in Christ.',
+    purpose: 'I made First Mix to teach basic audio engineering to people who don’t know anything about audio yet.',
+    hope: 'I hope it edifies the church and helps you serve better at your local church.',
+  },
   welcome: {
     kicker: 'BEFORE YOU START',
     titleMobile: 'Put on headphones.',
