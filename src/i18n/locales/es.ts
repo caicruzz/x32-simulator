@@ -35,6 +35,12 @@ const es: Messages = {
     freeSummary: 'La consola completa con todos los canales activos. Sin objetivos ni pistas.',
     freeCta: 'Abrir juego libre →',
   },
+  about: {
+    title: 'Sobre este proyecto',
+    bio: 'Hola, soy Cai Cruz. Me dedico a la ingeniería de software y al ministerio pastoral, sirvo a Dios y creo en Cristo.',
+    purpose: 'Hice First Mix para enseñar lo básico de la ingeniería de audio a quienes todavía no saben nada de audio.',
+    hope: 'Espero que edifique a la iglesia y te ayude a servir mejor en tu iglesia local.',
+  },
   welcome: {
     kicker: 'ANTES DE EMPEZAR',
     titleMobile: 'Ponte audífonos.',

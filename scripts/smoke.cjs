@@ -39,6 +39,7 @@ const URL=process.env.APP_URL||'http://localhost:5173';
  await page.screenshot({path:'/tmp/first-mix.png',fullPage:true});
  // Level 1, stage 1: silent console, then open the vocal's path to the speakers using the real controls.
  await page.goto(URL+'/#/');await page.evaluate(()=>localStorage.clear());await page.reload();
+ const about=page.locator('details.about');if(!await about.evaluate(d=>d.open))throw Error('About should start open');await about.locator('summary').click();if(await about.evaluate(d=>d.open))throw Error('About should collapse');console.log('About section starts open and collapses');
  await page.getByRole('button',{name:'I’m ready'}).click();await page.getByRole('link',{name:/Start level 1/}).click();
  const objective=()=>page.locator('.coach-objective h2').textContent();
  const waitObjective=async(text,ms=8000)=>{if(!await until(async()=>(await objective()||'').includes(text),ms))throw Error(`Objective "${text}" not reached; at "${await objective()}"`)};

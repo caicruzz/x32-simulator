@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { level1 } from '../game/level1'
 import { completedStages, type Progress } from '../game/progress'
 import { useGameText } from '../game/text'
+import AboutSection from './AboutSection.vue'
 import WelcomeCard from './WelcomeCard.vue'
 
 const props = defineProps<{ progress: Progress }>()
@@ -46,6 +47,7 @@ const text = computed(() => levelText(level1))
         <span class="level-cta">{{ t('home.freeCta') }}</span>
       </a>
     </div>
+    <AboutSection />
   </main>
 </template>
 
