@@ -1,6 +1,10 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.1 (2026-12-25)
+
+- First release published from CI with npm trusted publishing (provenance). Adds the docs site link (homepage), bugs URL and this changelog to the package. No API changes.
+
+## 0.1.0 (2026-12-25)
 
 First public release.
 

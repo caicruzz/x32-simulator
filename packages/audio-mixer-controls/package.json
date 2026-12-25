@@ -1,6 +1,6 @@
 {
   "name": "audio-mixer-controls",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Vue 3 controls for audio mixer interfaces: faders, knobs, buttons, LED meters and scribble strips, with skins and a custom-elements build.",
   "license": "MIT",
   "author": "caicruzz",
